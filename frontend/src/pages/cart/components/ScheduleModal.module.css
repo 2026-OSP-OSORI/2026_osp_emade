@@ -143,11 +143,3 @@
   color: #6b6b6b;
   cursor: pointer;
 }
-
-/* ---------- 모바일 ---------- */
-@media (max-width: 768px) {
-  .modal {
-    width: calc(100vw - 32px);
-    padding: 16px 16px 24px;
-  }
-}

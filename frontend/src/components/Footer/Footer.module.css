@@ -35,15 +35,3 @@
 .links a:hover {
   color: var(--color-text-secondary);
 }
-
-/* ---------- 모바일: 세로로 쌓기 ---------- */
-@media (max-width: 768px) {
-  .inner {
-    flex-direction: column;
-    gap: 8px;
-    height: auto;
-    padding: 32px 16px;
-    white-space: normal;
-    text-align: center;
-  }
-}

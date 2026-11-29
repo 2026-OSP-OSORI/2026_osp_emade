@@ -69,34 +69,3 @@
 .active {
   font-weight: 700;
 }
-
-/* ---------- 모바일: 로고·메뉴 한 줄, 검색창 다음 줄, 카테고리는 가로 스크롤 ---------- */
-@media (max-width: 768px) {
-  .top {
-    flex-wrap: wrap;
-    gap: 12px;
-    height: auto;
-    padding: 16px;
-  }
-
-  .logo {
-    font-size: 22px;
-  }
-
-  .menu {
-    gap: 12px;
-  }
-
-  .top > :not(.logo):not(.menu) {
-    order: 3;
-    flex: 1 1 100%;
-    width: 100%;
-  }
-
-  .nav {
-    justify-content: flex-start;
-    gap: 24px;
-    padding: 0 16px;
-    overflow-x: auto;
-  }
-}

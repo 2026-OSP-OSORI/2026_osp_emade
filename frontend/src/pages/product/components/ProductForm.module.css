@@ -482,24 +482,3 @@
   background: transparent;
   color: #d64545;
 }
-
-/* ---------- 모바일 ---------- */
-@media (max-width: 768px) {
-  .columns {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .imageList > li {
-    width: calc((100% - 24px) / 3);
-    height: auto;
-    aspect-ratio: 1;
-  }
-
-  .fieldRow {
-    flex-direction: column;
-  }
-
-  .actionBar {
-    flex-wrap: wrap;
-  }
-}
