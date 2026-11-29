@@ -22,7 +22,8 @@ import { followUser, getUserProfile, unfollowUser } from "../../api/users";
 import { categoryLabel } from "../../constants/categories";
 import useAuth from "../../hooks/useAuth";
 import useRequireLogin from "../../hooks/useRequireLogin";
-import { formatPrice, formatTradeKey } from "../../utils/format";
+import { formatPrice, formatTradeKey, maskNickname } from "../../utils/format";
+import { TIME_ERRORS, toOrderErrorMessage } from "../../utils/orderError";
 import { toErrorMessage } from "../../utils/validation";
 import StarRating from "../review/components/StarRating";
 import TradeTimePicker from "./components/TradeTimePicker";
@@ -95,15 +96,21 @@ function DetailView({ product, isOwner, requireLogin, navigate }) {
   const thumbStart = Math.floor(photo / THUMB_COUNT) * THUMB_COUNT;
 
   // ---------- 찜 ----------
+  //   요청 중에는 다시 누르지 못하게 (빠르게 여러 번 눌러 요청이 겹치지 않도록)
   const [liked, setLiked] = useState(Boolean(product.isLiked));
+  const [likeBusy, setLikeBusy] = useState(false);
   const toggleLike = () =>
     requireLogin(async () => {
+      if (likeBusy) return;
       const next = !liked;
       setLiked(next);
+      setLikeBusy(true);
       try {
         await (next ? addLike(pid) : removeLike(pid));
       } catch {
         setLiked(!next);
+      } finally {
+        setLikeBusy(false);
       }
     });
 
@@ -119,14 +126,19 @@ function DetailView({ product, isOwner, requireLogin, navigate }) {
       ignore = true;
     };
   }, [seller.uid]);
+  const [followBusy, setFollowBusy] = useState(false);
   const toggleFollow = () =>
     requireLogin(async () => {
+      if (followBusy) return;
       const next = !following;
       setFollowing(next);
+      setFollowBusy(true);
       try {
         await (next ? followUser(seller.uid) : unfollowUser(seller.uid));
       } catch {
         setFollowing(!next);
+      } finally {
+        setFollowBusy(false);
       }
     });
 
@@ -135,7 +147,9 @@ function DetailView({ product, isOwner, requireLogin, navigate }) {
   const [locationId, setLocationId] = useState(locations.length === 1 ? locations[0].id : "");
   const [tradeKey, setTradeKey] = useState("");
   const [quantity, setQuantity] = useState(1);
-  const maxQuantity = typeof stock === "number" ? Math.max(1, stock) : 99; // 재고는 판매자에게만 내려옴
+  const [quantityText, setQuantityText] = useState(null); // 입력 중인 값 (지우고 새로 칠 수 있게)
+  // 재고는 판매자에게만 내려와서, 구매자는 주문할 때 재고가 부족하면 서버 에러로 안내
+  const maxQuantity = typeof stock === "number" ? Math.max(1, stock) : 99;
   const selectsRef = useRef(null);
 
   // 바깥을 누르면 드롭다운 닫기
@@ -149,7 +163,10 @@ function DetailView({ product, isOwner, requireLogin, navigate }) {
   }, [openMenu]);
 
   const placeName = locations.find((l) => l.id === locationId)?.name;
-  const changeQuantity = (next) => setQuantity(Math.min(maxQuantity, Math.max(1, next || 1)));
+  const changeQuantity = (next) => {
+    setQuantityText(null);
+    setQuantity(Math.min(maxQuantity, Math.max(1, next || 1)));
+  };
 
   // ---------- 장바구니 / 바로 구매 ----------
   const [busy, setBusy] = useState(false);
@@ -172,21 +189,31 @@ function DetailView({ product, isOwner, requireLogin, navigate }) {
         await addCartItem(item);
         setMessage({ text: "장바구니에 담았어요.", error: false, toCart: true });
       } catch (err) {
-        setMessage({ text: toErrorMessage(err), error: true });
+        setMessage({ text: toOrderErrorMessage(err), error: true });
+        if (TIME_ERRORS.has(err?.code)) setTradeKey("");
       } finally {
         setBusy(false);
       }
     });
 
+  // 바로 구매 — 주문이 바로 만들어지므로 거래 정보를 한 번 더 확인
   const handleBuy = () =>
     requireLogin(async () => {
       if (!checkReady() || busy) return;
+      const summary = [
+        `상품: ${name}`,
+        `거래 장소: ${placeName}`,
+        `거래 일시: ${formatTradeKey(tradeKey)}`,
+        `수량: ${quantity}개 · ${formatPrice((Number(price) || 0) * quantity)}`,
+      ].join("\n");
+      if (!window.confirm(`이대로 구매할까요?\n\n${summary}\n\n결제는 거래 현장에서 직접 해요.`)) return;
       setBusy(true);
       try {
         const [order] = await createOrders([item]);
         navigate(`/purchase-confirm/${order?.oid ?? ""}`);
       } catch (err) {
-        setMessage({ text: toErrorMessage(err), error: true });
+        setMessage({ text: toOrderErrorMessage(err), error: true });
+        if (TIME_ERRORS.has(err?.code)) setTradeKey(""); // 시간을 다시 고르도록
         setBusy(false);
       }
     });
@@ -290,6 +317,7 @@ function DetailView({ product, isOwner, requireLogin, navigate }) {
               onClick={toggleLike}
               aria-pressed={liked}
               aria-label={liked ? "찜 해제" : "찜하기"}
+              disabled={likeBusy}
             >
               <img src={liked ? likeOnIcon : likeOffIcon} alt="" />
             </button>
@@ -313,6 +341,7 @@ function DetailView({ product, isOwner, requireLogin, navigate }) {
                 className={`${styles.follow} ${following ? styles.following : ""}`}
                 onClick={toggleFollow}
                 aria-pressed={following}
+                disabled={followBusy}
               >
                 {following ? "팔로잉" : "팔로우"}
               </button>
@@ -415,8 +444,10 @@ function DetailView({ product, isOwner, requireLogin, navigate }) {
                   <input
                     className={styles.qtyInput}
                     inputMode="numeric"
-                    value={quantity}
-                    onChange={(e) => changeQuantity(Number(e.target.value.replace(/[^\d]/g, "")))}
+                    value={quantityText ?? quantity}
+                    onChange={(e) => setQuantityText(e.target.value.replace(/[^\d]/g, ""))}
+                    onBlur={() => quantityText !== null && changeQuantity(Number(quantityText))}
+                    onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                     disabled={!onSale}
                     aria-label="수량"
                   />
@@ -483,7 +514,7 @@ function DetailView({ product, isOwner, requireLogin, navigate }) {
                           e.currentTarget.src = profileIcon;
                         }}
                       />
-                      <span className={styles.reviewName}>{r.userNickname}</span>
+                      <span className={styles.reviewName}>{maskNickname(r.userNickname)}</span>
                       <StarRating value={r.rating} size={20} />
                     </div>
                     <p className={styles.reviewText}>{r.content}</p>
