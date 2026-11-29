@@ -7,12 +7,13 @@ venv/
 .venv/
 __pycache__/
 *.pyc
+/backend/images/
 
 # Environment
 .env
 
 # Firebase
-serviceAccountKey.json
+backend/authentication/
 
 # OS
 .DS_Store
