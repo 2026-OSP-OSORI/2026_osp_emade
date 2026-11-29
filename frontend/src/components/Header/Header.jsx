@@ -1,6 +1,13 @@
 // 공통 헤더 — 로고, 검색창(SearchBar), 우측 메뉴, 카테고리 메뉴(nav)를 담당합니다. 수정 시 팀 공유 필수
-import { Link, NavLink, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  NavLink,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 import SearchBar from "../SearchBar/SearchBar";
+import useAuth from "../../hooks/useAuth";
 import useRecentSearches from "../../hooks/useRecentSearches";
 import { CATEGORIES } from "../../constants/categories";
 import styles from "./Header.module.css";
@@ -18,12 +25,11 @@ export default function Header() {
   const currentCategory = searchParams.get("category");
   const isProductList = pathname === "/products";
 
-  // TODO: hooks/useAuth 구현되면 아래 두 줄을 교체해 주세요.
-  // const { user, logout } = useAuth();
-  const user = null;
-  const logout = () => {};
+  // 로그인 상태 (AuthProvider 가 /auth/me 로 확인한 값)
+  const { isLoggedIn, logout } = useAuth();
 
-  const { recentSearches, addRecent, removeRecent, clearRecent } = useRecentSearches();
+  const { recentSearches, addRecent, removeRecent, clearRecent } =
+    useRecentSearches();
 
   // 검색창 초기값 — /products?q=... 에서는 URL 검색어, 그 외 페이지는 빈 칸
   const initialKeyword = isProductList ? currentQuery : "";
@@ -34,14 +40,16 @@ export default function Header() {
     navigate(`/products?q=${encodeURIComponent(keyword)}`);
   };
 
-  const handleLogout = () => {
-    logout();
+  // 로그아웃 API(POST /auth/logout)가 끝난 뒤 홈으로 이동
+  const handleLogout = async () => {
+    await logout();
     navigate("/");
   };
 
   // 카테고리 메뉴 활성화 표시 (전체 = /products 에 category, q 가 모두 없을 때)
   const isAllActive = isProductList && !currentCategory && !currentQuery;
-  const navClass = (active) => (active ? `${styles.navItem} ${styles.active}` : styles.navItem);
+  const navClass = (active) =>
+    active ? `${styles.navItem} ${styles.active}` : styles.navItem;
 
   return (
     <header className={styles.header}>
@@ -62,8 +70,12 @@ export default function Header() {
         />
 
         <div className={styles.menu}>
-          {user ? (
-            <button type="button" className={styles.menuItem} onClick={handleLogout}>
+          {isLoggedIn ? (
+            <button
+              type="button"
+              className={styles.menuItem}
+              onClick={handleLogout}
+            >
               로그아웃
             </button>
           ) : (
