@@ -43,8 +43,8 @@ import SellerProducts from "./pages/seller/SellerProducts";
 
 export default function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
+    <BrowserRouter>
+      <AuthProvider>
         <Routes>
           {/* 헤더/푸터 없이 화면 전체를 쓰는 페이지 (원본 디자인 기준)
             → 이 페이지들은 직접 <main> 을 써도 됩니다. */}
@@ -87,7 +87,7 @@ export default function App() {
             <Route path="*" element={<p>페이지를 찾을 수 없습니다.</p>} />
           </Route>
         </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+      </AuthProvider>
+    </BrowserRouter>
   );
 }

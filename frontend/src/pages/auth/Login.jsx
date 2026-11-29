@@ -25,6 +25,7 @@ export default function Login() {
 
   const redirectTo = getRedirectPath(location.state?.from);
   const justSignedUp = Boolean(location.state?.signedUp);
+  const sessionExpired = Boolean(location.state?.expired); // 로그인 만료로 넘어온 경우
 
   // 회원가입 직후에는 가입한 이메일을 미리 채워 둠
   const [email, setEmail] = useState(location.state?.email ?? "");
@@ -73,7 +74,9 @@ export default function Login() {
       const ok = await refresh();
       if (!ok) {
         // 로그인은 성공했는데 쿠키가 저장되지 않은 경우 (프록시·쿠키 설정 문제 등)
-        setError("*로그인 상태를 확인할 수 없어요. 잠시 후 다시 시도해 주세요.");
+        setError(
+          "*로그인 상태를 확인할 수 없어요. 잠시 후 다시 시도해 주세요.",
+        );
         setSubmitting(false);
         return;
       }
@@ -97,6 +100,11 @@ export default function Login() {
         {justSignedUp && (
           <p className={styles.notice} role="status">
             회원가입이 완료되었어요. 로그인해 주세요.
+          </p>
+        )}
+        {sessionExpired && (
+          <p className={styles.notice} role="status">
+            로그인이 만료되었어요. 다시 로그인해 주세요.
           </p>
         )}
 

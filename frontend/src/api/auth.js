@@ -12,7 +12,9 @@ export const signup = (form) => api.post("/auth/signup", form);
 
 // 로그인 / 로그아웃
 export const login = (form) => api.post("/auth/login", form);
-export const logout = () => api.post("/auth/logout");
+// 이미 세션이 끝난 상태에서 로그아웃해도 로그인 화면으로 보내지 않도록 skipAuthExpired
+export const logout = () =>
+  api.post("/auth/logout", undefined, { skipAuthExpired: true });
 
 // 로그인 상태 확인 (Header, 새로고침 시 AuthProvider 에서 사용)
 export const getMe = () => api.get("/auth/me");
