@@ -30,6 +30,7 @@ export async function request(path, { method = "GET", body, headers } = {}) {
     );
     error.status = res.status; // 401: 로그인 필요, 403: 권한 없음, 404: 없음 등
     error.code = json?.error?.code; // 예: 'LOGIN_REQUIRED'
+    error.details = json?.error?.details;
     throw error;
   }
 
