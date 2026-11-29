@@ -243,3 +243,19 @@
   color: var(--color-text-tertiary);
   cursor: default;
 }
+
+/* ---------- 모바일 ---------- */
+@media (max-width: 768px) {
+  .popover {
+    width: min(510px, calc(100vw - 32px));
+    padding: 16px;
+  }
+
+  .days {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  .slots {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

@@ -219,3 +219,39 @@
   background: var(--color-primary-light);
   color: var(--color-primary);
 }
+
+/* ---------- 모바일 ---------- */
+@media (max-width: 768px) {
+  .hero {
+    flex-direction: column;
+    min-height: 0;
+    padding: 24px 16px;
+  }
+
+  .profile {
+    width: auto;
+    min-height: 0;
+    padding-right: 0;
+    margin-top: 0;
+    border-right: 0;
+  }
+
+  .best {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    width: 100%;
+    margin: 32px 0 0;
+  }
+
+  .best article,
+  .grid > article {
+    --card-width: 100%;
+  }
+
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px 12px;
+    margin: 24px 0 0;
+  }
+}

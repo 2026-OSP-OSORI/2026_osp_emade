@@ -65,3 +65,12 @@
   color: var(--color-primary);
   text-decoration: underline;
 }
+
+/* ---------- 모바일 ---------- */
+@media (max-width: 768px) {
+  .pageTitle {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+}
