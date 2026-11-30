@@ -2126,3 +2126,12 @@
 .legacy-mypage .schedule-dialog-actions button{width:132px;padding:10px 0;}
 .legacy-mypage .schedule-confirm{background:#00462e;}
 @media(max-width:480px){.legacy-mypage .schedule-period-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
+
+/* Requested mypage spacing and calendar badge fixes only. */
+.legacy-mypage .calendar .calday .day-tags .purchase { background: #e9f5e9; color: #267443; }
+.legacy-mypage .calendar .calday .day-tags .sale { background: #fef0df; color: #a15d20; }
+.legacy-mypage .main > .profile { margin-top: 16px; }
+.legacy-mypage .main > .reviewrow { grid-template-columns: 88px minmax(0, 1fr) 74px; column-gap: 12px; }
+@media (max-width: 700px) {
+  .legacy-mypage .main > .reviewrow { grid-template-columns: 64px minmax(0, 1fr); }
+}
