@@ -28,6 +28,8 @@ _ERRORS = {
     "INVALID_LOCATION": (400, "*선택할 수 없는 거래 장소입니다."),
     "INVALID_QUANTITY": (400, "*수량은 1개 이상이어야 합니다."),
     "CANNOT_ORDER_OWN_PRODUCT": (400, "*내 상품은 예약할 수 없습니다."),
+    "ORDER_ALREADY_FAILED": (409, "*이미 실패 처리된 거래입니다."),
+    "ORDER_CANNOT_FAIL":   (409, "*지금은 거래 미성사를 처리할 수 없습니다."),
 }
 
 
