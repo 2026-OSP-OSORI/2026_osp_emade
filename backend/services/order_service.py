@@ -111,12 +111,14 @@ def _close_active_updates(o, product, updates):
         _merge_updates(updates, delete_updates(pid))
 
 
-def _fail_updates(o, product, now):
+def _fail_updates(o, product, now, failed_by=None):
     oid = o["oid"]
     updates = {
         f"orders/{oid}/status": "FAILED",
         f"orders/{oid}/failedAt": now,
     }
+    if failed_by:
+        updates[f"orders/{oid}/failedBy"] = failed_by
     _restore_stock_updates(o, product, updates)
     _close_active_updates(o, product, updates)
     return updates
@@ -213,7 +215,7 @@ def reserve(buyer_id, items):
     with order_lock:
         now = now_ms()
 
-        # ---------- 1단계: 읽기 + 검사 (아직 아무것도 쓰지 않음) ----------
+        # ---------- 1단계: 읽기 + 검사 (아직 아무것도 쓰지 안씀) ----------
         products = {}
         slots = {}                 # (sellerId, tradeKey) -> 처음 나온 index
         need = Counter()           # pid -> 요청 수량 합계
@@ -394,7 +396,34 @@ def complete_order(oid, uid):
 
     return {"oid": oid, "status": "COMPLETED", "confirmedAt": ms_to_iso(now)}
 
+    # ---------------------------------------------------------------------
+# 거래 미성사  PATCH /orders/{oid}/fail  (둘 중 한 명이 누르면 바로 실패)
+# ---------------------------------------------------------------------
 
+def fail_order(oid, uid):
+    """거래 시각 ~ +24시간(확정 대기) 동안 구매자·판매자 중 누구든 누르면 FAILED.
+    확정과 같은 order_lock 안이라, 한쪽이 확정·다른 쪽이 미성사를 동시에 눌러도 먼저 처리된 쪽만 반영ㄷㅁ"""
+    with order_lock:
+        o = _get_my_order_locked(oid, uid)
+        status = o.get("status")
+        if status == "CANCELED":
+            raise trade_error("ORDER_ALREADY_CANCELED")
+        if status == "COMPLETED":
+            raise trade_error("ORDER_ALREADY_COMPLETED")
+        if status == "FAILED":
+            raise trade_error("ORDER_ALREADY_FAILED")
+
+        now = now_ms()
+        product = _get_product(o["pid"]) or {}
+        if now < o["tradeStartAt"]:                   # 거래 시각 전이면 취소를 써야 함
+            raise trade_error("ORDER_CANNOT_FAIL")
+        if _is_overdue(o, now):                       # 이미 24시간 지남 -> 자동 실패로 처리
+            db.reference().update(_fail_updates(o, product, now))
+            raise trade_error("ORDER_ALREADY_FAILED")
+
+        db.reference().update(_fail_updates(o, product, now, failed_by=uid))
+
+    return {"oid": oid, "status": "FAILED", "failedAt": ms_to_iso(now), "failedBy": uid}
 # ---------------------------------------------------------------------
 # 거래 내역 · 나의 거래 일정  GET /orders
 # ---------------------------------------------------------------------
@@ -553,11 +582,15 @@ def get_order_detail(uid, oid):
         "confirmedAt": ms_to_iso(o.get("confirmedAt")),
         "failedAt": ms_to_iso(o.get("failedAt")),
         "createdAt": ms_to_iso(o.get("createdAt")),
+        "failedBy": o.get("failedBy"),            # 미성사로 실패했으면 uid, 자동 실패면 null
+        
         "actions": {
             "canCancel": shown == "UPCOMING",
             "canComplete": shown == "AWAITING_CONFIRM",
+            "canFail": shown == "AWAITING_CONFIRM",
             "canReview": is_buyer and o.get("status") == "COMPLETED" and not o.get("reviewId"),
             "canReorder": can_reorder,
+            
         },
     })
     return data

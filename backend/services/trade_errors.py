@@ -13,7 +13,7 @@ _ERRORS = {
     "PRODUCT_NOT_FOUND": (404, "*상품을 찾을 수 없습니다."),
     "PRODUCT_NOT_AVAILABLE": (409, "*현재 판매 중인 상품이 아닙니다."),
     "OUT_OF_STOCK": (409, "*재고가 부족합니다."),
-    "SCHEDULE_NOT_FOUND": (404, "*판매자가 거래 시간을 등록하지 않았습니다."),
+    "SCHEDULE_NOT_FOUND": (404, "*판매자가 거래 시간을 등록하지 않았습니다."),#백3에서 보낼때는 "판매자의 거래가능 시간이 없을때"임. 참고바람
     "INVALID_TIME_RANGE": (400, "*날짜 또는 시간이 올바르지 않습니다."),
     "PAST_TIME_BLOCK": (400, "*이미 지난 시간입니다."),
     "BOOKING_NOT_AVAILABLE": (409, "*예약할 수 없는 시간입니다."),
@@ -28,6 +28,8 @@ _ERRORS = {
     "INVALID_LOCATION": (400, "*선택할 수 없는 거래 장소입니다."),
     "INVALID_QUANTITY": (400, "*수량은 1개 이상이어야 합니다."),
     "CANNOT_ORDER_OWN_PRODUCT": (400, "*내 상품은 예약할 수 없습니다."),
+    "ORDER_ALREADY_FAILED": (409, "*이미 실패 처리된 거래입니다."),
+    "ORDER_CANNOT_FAIL":   (409, "*지금은 거래 미성사를 처리할 수 없습니다."),
 }
 
 
