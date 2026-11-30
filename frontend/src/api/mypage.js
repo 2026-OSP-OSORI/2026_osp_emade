@@ -13,3 +13,4 @@ export const mySchedule=getMySchedule;
 export const saveWeekly=weekly=>api.put('/schedules/me/weekly',{weekly});
 export const saveBlocked=(date,blocked)=>api.put(`/schedules/me/exceptions/${date}`,{blocked});
 export const myBadges=()=>api.get('/badges/me');
+export const markScheduleSeen=()=>api.patch('/badges/me/schedule');
