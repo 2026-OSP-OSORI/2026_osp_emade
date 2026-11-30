@@ -41,7 +41,7 @@ export default function SellerProducts() {
     };
   }, [sellerId]);
 
-  const { products, loading, loadingMore, error, hasMore, loadMore } = useProductList(
+  const { products, loading, loadingMore, error, moreError, hasMore, loadMore } = useProductList(
     { sellerId, sort: "newest" },
     PAGE_SIZE,
   );
@@ -143,6 +143,11 @@ export default function SellerProducts() {
             <Card key={product.pid} product={product} variant="noProfile" />
           ))}
         </div>
+        {moreError && (
+          <p className={styles.message} role="alert">
+            {moreError}
+          </p>
+        )}
         {hasMore && (
           <button type="button" className={styles.more} onClick={loadMore} disabled={loadingMore}>
             {loadingMore ? "불러오는 중..." : "상품 더보기"}

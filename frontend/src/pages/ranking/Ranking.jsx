@@ -4,53 +4,50 @@
 // API
 //   GET /products/popular?limit=9   인기 상품 (어제 랭킹 점수 순) — 1~3위 큰 카드, 4~9위 가로 카드
 //   GET /rankings/sellers?limit=6   인기 판매자 (판매 수 같으면 같은 순위)
-//   GET /users/{uid}                인기 상품 응답에 판매자 이름이 없어서 카드의 판매자 줄을 채우려고 따로 조회
+//   인기 상품 응답에 sellerNickname·sellerImage가 함께 와서 판매자를 따로 조회하지 않음
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Card from "../../components/Card/Card";
 import { getPopularProducts, toCardProduct } from "../../api/products";
 import { getTopSellers } from "../../api/rankings";
-import { getUserProfile } from "../../api/users";
+import { toErrorMessage } from "../../utils/validation";
 import profileIcon from "../../assets/svg/profile.svg";
 import styles from "./Ranking.module.css";
 
 const PRODUCT_COUNT = 9; // 명세 최대 10
 const SELLER_COUNT = 6;
-const BADGE_CLASS = [styles.first, styles.second, styles.third];
+// 순위 숫자 기준 (같은 순위면 같은 뱃지)
+const BADGE_CLASS = { 1: styles.first, 2: styles.second, 3: styles.third };
 
+// 불러오는 중: null / 실패: { error } / 성공: 배열
 export default function Ranking() {
-  const [products, setProducts] = useState(null); // null: 불러오는 중
+  const [products, setProducts] = useState(null);
   const [sellers, setSellers] = useState(null);
+  const [version, setVersion] = useState(0); // 다시 시도
 
   useEffect(() => {
     let ignore = false;
     getPopularProducts({ limit: PRODUCT_COUNT })
-      .then(async (data) => {
-        const list = (Array.isArray(data) ? data : (data?.items ?? [])).map(toCardProduct);
-        // 판매자 이름·사진 채우기 (같은 판매자는 한 번만 조회, 실패하면 판매자 줄 없이 표시)
-        const ids = [...new Set(list.filter((p) => !p.sellerNickname && p.sellerId).map((p) => p.sellerId))];
-        const profiles = await Promise.all(ids.map((uid) => getUserProfile(uid).catch(() => null)));
-        const byId = Object.fromEntries(ids.map((uid, i) => [uid, profiles[i]]));
-        if (ignore) return;
-        setProducts(
-          list.map((p) =>
-            byId[p.sellerId]
-              ? { ...p, sellerNickname: byId[p.sellerId].nickname, sellerImage: byId[p.sellerId].profileImage }
-              : p,
-          ),
-        );
-      })
-      .catch(() => !ignore && setProducts([]));
+      .then((data) => !ignore && setProducts((Array.isArray(data) ? data : (data?.items ?? [])).map(toCardProduct)))
+      .catch((err) => !ignore && setProducts({ error: toErrorMessage(err) }));
     getTopSellers(SELLER_COUNT)
       .then((data) => !ignore && setSellers(Array.isArray(data) ? data : []))
-      .catch(() => !ignore && setSellers([]));
+      .catch((err) => !ignore && setSellers({ error: toErrorMessage(err) }));
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [version]);
 
-  const top = (products ?? []).slice(0, 3);
-  const rest = (products ?? []).slice(3);
+  const retry = () => {
+    setProducts(null);
+    setSellers(null);
+    setVersion((v) => v + 1);
+  };
+  const productList = Array.isArray(products) ? products : [];
+  const sellerList = Array.isArray(sellers) ? sellers : [];
+
+  const top = productList.slice(0, 3);
+  const rest = productList.slice(3);
 
   return (
     <div className={styles.page}>
@@ -58,12 +55,15 @@ export default function Ranking() {
         {/* ===== 인기 상품 ===== */}
         <section className={styles.popular}>
           <h1 className={styles.title}>인기 상품</h1>
+          {products?.error && <ErrorMessage message={products.error} onRetry={retry} />}
           {products?.length === 0 && <p className={styles.message}>아직 집계된 인기 상품이 없어요.</p>}
 
           <ol className={styles.top}>
             {top.map((product, i) => (
               <li key={product.pid} className={styles.topItem}>
-                <span className={`${styles.badge} ${BADGE_CLASS[i]}`}>{product.rank ?? i + 1}</span>
+                <span className={`${styles.badge} ${BADGE_CLASS[product.rank ?? i + 1] ?? ""}`}>
+                  {product.rank ?? i + 1}
+                </span>
                 <Card product={product} />
               </li>
             ))}
@@ -84,9 +84,10 @@ export default function Ranking() {
         {/* ===== 인기 판매자 ===== */}
         <section className={styles.sellers}>
           <h2 className={styles.title}>인기 판매자</h2>
+          {sellers?.error && <ErrorMessage message={sellers.error} onRetry={retry} />}
           {sellers?.length === 0 && <p className={styles.message}>아직 판매 기록이 있는 판매자가 없어요.</p>}
           <ol className={styles.sellerList}>
-            {(sellers ?? []).map((seller) => (
+            {sellerList.map((seller) => (
               <li key={seller.uid} className={styles.sellerRow}>
                 <span className={styles.rankNum}>{seller.rank}</span>
                 <img
@@ -109,6 +110,17 @@ export default function Ranking() {
           </ol>
         </section>
       </div>
+    </div>
+  );
+}
+
+function ErrorMessage({ message, onRetry }) {
+  return (
+    <div className={styles.message} role="alert">
+      <p>{message}</p>
+      <button type="button" className={styles.retry} onClick={onRetry}>
+        다시 시도
+      </button>
     </div>
   );
 }

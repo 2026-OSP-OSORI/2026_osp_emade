@@ -2,11 +2,12 @@
 import { Link } from "react-router-dom";
 import styles from "./Footer.module.css";
 
-// TODO: 이용약관 / 개인정보처리방침 / 문의 페이지가 생기면 경로를 연결해 주세요.
+// TODO: 이용약관 / 개인정보처리방침 / 문의 페이지가 생기면 to 에 경로를 넣어 주세요.
+//   경로가 없는 항목은 눌러도 아무 일이 없지 않도록 링크가 아닌 글자로 보여요.
 const FOOTER_LINKS = [
-  { label: "이용약관", href: "#" },
-  { label: "개인정보처리방침", href: "#" },
-  { label: "문의", href: "#" },
+  { label: "이용약관", to: null },
+  { label: "개인정보처리방침", to: null },
+  { label: "문의", to: null },
 ];
 
 export default function Footer() {
@@ -21,7 +22,7 @@ export default function Footer() {
           {FOOTER_LINKS.map((link, i) => (
             <span key={link.label}>
               {i > 0 && <span className={styles.dot}> · </span>}
-              <a href={link.href}>{link.label}</a>
+              {link.to ? <Link to={link.to}>{link.label}</Link> : <span>{link.label}</span>}
             </span>
           ))}
         </div>

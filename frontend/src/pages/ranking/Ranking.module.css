@@ -23,6 +23,17 @@
   color: var(--color-text-secondary);
 }
 
+.retry {
+  margin-top: 12px;
+  padding: 8px 16px;
+  font-size: 14px;
+  color: var(--color-text-primary);
+  background: #fff;
+  border: 1px solid var(--color-border-default);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
 /* ---------- 인기 상품 ---------- */
 .popular {
   flex-shrink: 0;

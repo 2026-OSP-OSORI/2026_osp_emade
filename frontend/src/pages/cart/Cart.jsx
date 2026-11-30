@@ -10,12 +10,15 @@
 //
 // 같은 판매자 · 같은 시간에 거래 두 건은 예약할 수 없어서,
 // 선택한 항목끼리 겹치면 빨갛게 표시하고 '거래 예약하기'를 막아요.
+// 주문 불가 항목은 이유에 맞게 고칠 수 있어요 — 시간·장소: 일정 모달 / 재고 부족: 수량 조절
+// 예약이 실패하면 에러의 details(index·cartKey)로 실패한 항목을 빨갛게 표시해요.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { CART_INVALID_LABEL, deleteCartItems, getCart, updateCartItem } from "../../api/cart";
 import { createOrders } from "../../api/orders";
 import useAuth from "../../hooks/useAuth";
 import { formatPrice, formatTradeKey } from "../../utils/format";
+import { failedCartKeys, toOrderErrorMessage } from "../../utils/orderError";
 import { toErrorMessage } from "../../utils/validation";
 import ScheduleModal from "./components/ScheduleModal";
 import xIcon from "../../assets/svg/x-thin.svg";
@@ -28,6 +31,9 @@ const SORTS = [
   { value: "added", label: "담은 순" },
   { value: "price", label: "가격 높은 순" },
 ];
+
+// 주문 불가 이유별 고치는 방법
+const SCHEDULE_FIX = new Set(["PAST_TIME_BLOCK", "BOOKING_NOT_AVAILABLE", "BOOKING_CONFLICT", "INVALID_LOCATION"]);
 
 // "11/3(월) 12:00" → "11/3 12:00" (요약 목록용)
 const shortTime = (tradeKey) => formatTradeKey(tradeKey).replace(/\(.\)/, "");
@@ -43,6 +49,8 @@ export default function Cart() {
   const [editing, setEditing] = useState(null); // 일정 바꾸는 중인 항목
   const [message, setMessage] = useState("");
   const [reserving, setReserving] = useState(false);
+  const [failed, setFailed] = useState(new Set()); // 예약 실패한 항목 cartKey
+  const [pending, setPending] = useState(new Set()); // 수량 바꾸는 중인 항목 (중복 요청 방지)
   const firstLoad = useRef(true);
 
   // 목록 불러오기 (처음에는 담을 수 있는 항목 전부 선택)
@@ -114,15 +122,29 @@ export default function Cart() {
   const toggleAll = () => setSelected(allChecked ? new Set() : new Set(validItems.map((i) => i.cartKey)));
 
   // ---------- 변경 ----------
+  const setPendingKey = (cartKey, on) =>
+    setPending((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(cartKey);
+      else next.delete(cartKey);
+      return next;
+    });
+
+  //   주문 불가(재고 부족) 항목은 수량을 바꾸면 다시 불러와서 주문 가능 여부를 갱신
   const changeQuantity = async (item, quantity) => {
-    if (quantity < 1) return;
+    if (quantity < 1 || pending.has(item.cartKey)) return;
     setMessage("");
+    setFailed(new Set());
+    setPendingKey(item.cartKey, true);
     setItems((prev) => prev.map((i) => (i.cartKey === item.cartKey ? { ...i, quantity } : i)));
     try {
       await updateCartItem(item.cartKey, { quantity });
+      if (!item.isValid) await load();
     } catch (err) {
       setMessage(toErrorMessage(err));
       setItems((prev) => prev.map((i) => (i.cartKey === item.cartKey ? { ...i, quantity: item.quantity } : i)));
+    } finally {
+      setPendingKey(item.cartKey, false);
     }
   };
 
@@ -146,10 +168,12 @@ export default function Cart() {
     }
     setEditing(null);
     setMessage("");
+    setFailed(new Set());
   };
 
-  const remove = async (cartKeys) => {
+  const remove = async (cartKeys, confirmText = "선택한 상품을 장바구니에서 삭제할까요?") => {
     if (cartKeys.length === 0) return;
+    if (!window.confirm(confirmText)) return;
     setMessage("");
     try {
       await deleteCartItems(cartKeys);
@@ -160,18 +184,31 @@ export default function Cart() {
     }
   };
 
+  const closedKeys = list.filter((i) => !i.isValid).map((i) => i.cartKey);
+
   // ---------- 예약 ----------
   const reserve = async () => {
     if (reserving || chosen.length === 0 || conflicts.size > 0) return;
+    if (!window.confirm(`선택한 거래 ${chosen.length}건(${formatPrice(totalPrice)})을 예약할까요?\n결제는 거래 현장에서 직접 해요.`)) return;
     setReserving(true);
     setMessage("");
+    setFailed(new Set());
+    const requestItems = chosen.map(({ pid, tradeKey, locationId, quantity, cartKey }) => ({
+      pid,
+      tradeKey,
+      locationId,
+      quantity,
+      cartKey,
+    }));
     try {
-      const orders = await createOrders(
-        chosen.map(({ pid, tradeKey, locationId, quantity, cartKey }) => ({ pid, tradeKey, locationId, quantity, cartKey })),
-      );
+      const orders = await createOrders(requestItems);
       navigate(`/purchase-confirm/${orders?.[0]?.oid ?? ""}`);
     } catch (err) {
-      setMessage(toErrorMessage(err));
+      // 실패한 항목 표시 (하나라도 안 되면 전부 실패)
+      const keys = failedCartKeys(err, requestItems);
+      const failedName = chosen.find((i) => i.cartKey === keys[0])?.productName;
+      setFailed(new Set(keys));
+      setMessage(toOrderErrorMessage(err, failedName));
       setReserving(false);
       load(); // 그 사이 마감·품절된 항목 다시 표시
     }
@@ -199,9 +236,20 @@ export default function Cart() {
               <input type="checkbox" checked={allChecked} onChange={toggleAll} disabled={validItems.length === 0} />
               전체 선택 ({chosen.length}/{list.length})
             </label>
-            <button type="button" className={styles.textBtn} onClick={() => remove([...selected])} disabled={selected.size === 0}>
-              선택 삭제
-            </button>
+            <div className={styles.headBtns}>
+              {closedKeys.length > 0 && (
+                <button
+                  type="button"
+                  className={styles.textBtn}
+                  onClick={() => remove(closedKeys, `주문할 수 없는 상품 ${closedKeys.length}개를 삭제할까요?`)}
+                >
+                  주문 불가 상품 삭제
+                </button>
+              )}
+              <button type="button" className={styles.textBtn} onClick={() => remove([...selected])} disabled={selected.size === 0}>
+                선택 삭제
+              </button>
+            </div>
           </div>
 
           {loadError && <p className={styles.empty}>{loadError}</p>}
@@ -216,11 +264,34 @@ export default function Cart() {
             {sorted.map((item) => {
               const conflictWith = conflicts.get(item.cartKey);
               const closed = !item.isValid;
+              const isFailed = failed.has(item.cartKey);
+              const busy = pending.has(item.cartKey);
+              const stepper = (
+                <div className={styles.stepper}>
+                  <button
+                    type="button"
+                    className={styles.stepBtn}
+                    onClick={() => changeQuantity(item, item.quantity - 1)}
+                    disabled={item.quantity <= 1 || busy}
+                  >
+                    <img src={minusIcon} alt="수량 빼기" />
+                  </button>
+                  <span className={styles.num}>{item.quantity}</span>
+                  <button
+                    type="button"
+                    className={styles.stepBtn}
+                    onClick={() => changeQuantity(item, item.quantity + 1)}
+                    disabled={busy || (closed && item.invalidReason === "OUT_OF_STOCK")}
+                  >
+                    <img src={plusIcon} alt="수량 더하기" />
+                  </button>
+                </div>
+              );
 
               return (
                 <li
                   key={item.cartKey}
-                  className={`${styles.item} ${conflictWith ? styles.conflict : ""} ${closed ? styles.closed : ""}`}
+                  className={`${styles.item} ${conflictWith || isFailed ? styles.conflict : ""} ${closed ? styles.closed : ""}`}
                 >
                   <label className={styles.itemCheck}>
                     <input
@@ -248,16 +319,25 @@ export default function Cart() {
                         </p>
                       </div>
                       {closed && <span className={styles.closedTag}>{CART_INVALID_LABEL[item.invalidReason] ?? "주문 불가"}</span>}
-                      <button type="button" className={styles.delete} onClick={() => remove([item.cartKey])}>
+                      <button
+                        type="button"
+                        className={styles.delete}
+                        onClick={() => remove([item.cartKey], `'${item.productName ?? "삭제된 상품"}'을(를) 장바구니에서 삭제할까요?`)}
+                      >
                         <img src={xIcon} alt="삭제" />
                       </button>
                     </div>
 
                     {closed ? (
-                      ["PAST_TIME_BLOCK", "BOOKING_NOT_AVAILABLE", "BOOKING_CONFLICT"].includes(item.invalidReason) ? (
+                      SCHEDULE_FIX.has(item.invalidReason) ? (
                         <button type="button" className={`${styles.lineBtn} ${styles.self}`} onClick={() => setEditing(item)}>
-                          일정 수정하기
+                          {item.invalidReason === "INVALID_LOCATION" ? "장소 수정하기" : "일정 수정하기"}
                         </button>
+                      ) : item.invalidReason === "OUT_OF_STOCK" ? (
+                        <div className={styles.bottom}>
+                          {stepper}
+                          <p className={styles.warning}>재고가 부족해요. 수량을 줄여 주세요.</p>
+                        </div>
                       ) : null
                     ) : (
                       <>
@@ -269,21 +349,9 @@ export default function Cart() {
                           </button>
                         </div>
                         {conflictWith && <p className={styles.warning}>위 {conflictWith}와(과) 같은 판매자·같은 시간이에요</p>}
+                        {isFailed && <p className={styles.warning}>예약하지 못한 상품이에요. 오른쪽 안내를 확인해 주세요.</p>}
                         <div className={styles.bottom}>
-                          <div className={styles.stepper}>
-                            <button
-                              type="button"
-                              className={styles.stepBtn}
-                              onClick={() => changeQuantity(item, item.quantity - 1)}
-                              disabled={item.quantity <= 1}
-                            >
-                              <img src={minusIcon} alt="수량 빼기" />
-                            </button>
-                            <span className={styles.num}>{item.quantity}</span>
-                            <button type="button" className={styles.stepBtn} onClick={() => changeQuantity(item, item.quantity + 1)}>
-                              <img src={plusIcon} alt="수량 더하기" />
-                            </button>
-                          </div>
+                          {stepper}
                           <p className={styles.price}>{formatPrice((Number(item.price) || 0) * item.quantity)}</p>
                         </div>
                       </>

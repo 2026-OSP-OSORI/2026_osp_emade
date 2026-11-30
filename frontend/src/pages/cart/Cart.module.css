@@ -466,3 +466,9 @@
   text-align: center;
   color: #d64545;
 }
+
+/* 전체 선택 줄 오른쪽 버튼 묶음 */
+.headBtns {
+  display: flex;
+  gap: 16px;
+}

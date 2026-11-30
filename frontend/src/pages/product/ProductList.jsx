@@ -2,11 +2,11 @@
 //   주소: /products                 전체 상품
 //         /products?category=뜨개질  카테고리 (헤더 카테고리 메뉴)
 //         /products?q=검색어         검색 결과 (헤더 검색창)
-//   필터 조건은 주소(?category=&price=)에 담아서 뒤로 가기·새로고침해도 유지됩니다.
+//   필터 조건과 페이지는 주소(?category=&price=&page=)에 담아서 뒤로 가기·새로고침해도 유지됩니다.
 //
 // API: GET /products?query=&category=&sort=newest&cursor=&limit=  → { items, nextCursor }
 //   - 명세가 커서 방식이라 지나간 페이지 커서를 기억해서 번호로 이동합니다 (hooks/useProductList).
-//   - 명세에 가격 필터가 없어서 가격대는 불러온 상품 중에서 화면에서 거릅니다.
+//   - 명세에 가격 필터가 없어서, 가격대를 고르면 조건에 맞는 상품을 끝까지 불러와 화면에서 거르고 나눕니다.
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import Card from "../../components/Card/Card";
@@ -37,18 +37,44 @@ export default function ProductList() {
   const price = searchParams.get("price") ?? "";
   const min = toNumber(searchParams.get("min"));
   const max = toNumber(searchParams.get("max"));
+  const wantedPage = Math.max(1, Math.floor(Number(searchParams.get("page")) || 1));
 
   // 직접 입력 칸 (Enter·포커스 아웃 때 주소에 반영)
-  const [minText, setMinText] = useState(searchParams.get("min") ?? "");
-  const [maxText, setMaxText] = useState(searchParams.get("max") ?? "");
+  //   뒤로 가기 등으로 주소의 min·max가 바뀌면 입력 칸도 주소 값으로 맞춤
+  const urlMin = searchParams.get("min") ?? "";
+  const urlMax = searchParams.get("max") ?? "";
+  const [minText, setMinText] = useState(urlMin);
+  const [maxText, setMaxText] = useState(urlMax);
+  const [syncedRange, setSyncedRange] = useState(`${urlMin}~${urlMax}`);
+  if (syncedRange !== `${urlMin}~${urlMax}`) {
+    setSyncedRange(`${urlMin}~${urlMax}`);
+    setMinText(urlMin);
+    setMaxText(urlMax);
+  }
 
-  const { products, loading, error, page, totalPages, setPage } = useProductPages(
+  // 가격 필터 — [최소, 최대]
+  const presetRange = PRICE_RANGES.find((r) => r.value === price)?.range;
+  const priceActive = Boolean(presetRange) || min != null || max != null;
+  const [low, high] = presetRange ?? [min ?? 0, max ?? Infinity];
+
+  const { products, loading, error, page, totalPages } = useProductPages(
     { query: q, category: CATEGORY_CODES[category], sort: "newest" },
     PAGE_SIZE,
+    {
+      page: wantedPage,
+      filter: priceActive
+        ? (p) => {
+            const value = Number(p.price) || 0;
+            return value >= low && value <= high;
+          }
+        : undefined,
+    },
   );
 
+  // 필터를 바꾸면 1페이지부터 (page 를 직접 넘길 때만 유지)
   const updateParams = (changes) => {
     const next = new URLSearchParams(searchParams);
+    if (!("page" in changes)) next.delete("page");
     Object.entries(changes).forEach(([key, value]) => {
       if (value === "" || value == null) next.delete(key);
       else next.set(key, value);
@@ -56,16 +82,13 @@ export default function ProductList() {
     setSearchParams(next);
   };
 
-  // 가격 필터 (화면에서 거르기)
-  const presetRange = PRICE_RANGES.find((r) => r.value === price)?.range;
-  const [low, high] = presetRange ?? [min ?? 0, max ?? Infinity];
-  const visible = products.filter((p) => {
-    const value = Number(p.price) || 0;
-    return value >= low && value <= high;
-  });
-
-  const applyCustomPrice = () =>
-    updateParams({ price: "", min: toNumber(minText) ?? "", max: toNumber(maxText) ?? "" });
+  // 입력 값이 주소와 같으면 그대로 둠 (포커스만 했다가 나가도 고른 가격대가 지워지지 않게)
+  const applyCustomPrice = () => {
+    const nextMin = toNumber(minText);
+    const nextMax = toNumber(maxText);
+    if (nextMin === min && nextMax === max) return;
+    updateParams({ price: "", min: nextMin ?? "", max: nextMax ?? "" });
+  };
 
   const title = q ? `'${q}' 검색 결과` : category || "전체상품";
 
@@ -171,14 +194,14 @@ export default function ProductList() {
         <h1 className={styles.title}>{title}</h1>
 
         {error && <p className={styles.message}>{error}</p>}
-        {!error && !loading && visible.length === 0 && (
+        {!error && !loading && products.length === 0 && (
           <p className={styles.message}>
             {q ? "검색 결과가 없어요. 다른 검색어로 찾아보세요." : "조건에 맞는 상품이 없어요."}
           </p>
         )}
 
         <div className={`${styles.grid} ${loading ? styles.loading : ""}`}>
-          {visible.map((product) => (
+          {products.map((product) => (
             <Card key={product.pid} product={product} />
           ))}
         </div>
@@ -190,7 +213,7 @@ export default function ProductList() {
           currentPage={page}
           totalPages={totalPages}
           onPageChange={(next) => {
-            setPage(next);
+            updateParams({ page: next === 1 ? "" : next });
             window.scrollTo({ top: 0 });
           }}
         />

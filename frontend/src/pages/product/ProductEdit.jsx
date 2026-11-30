@@ -85,13 +85,20 @@ export default function ProductEdit() {
     }
   };
 
+  // 삭제 응답이 비어 있어서, 다시 조회해 바로 삭제됐는지(404) 거래가 끝난 뒤 삭제되는지(pendingDelete) 확인
   const handleDelete = async () => {
     try {
       await deleteProduct(pid);
-      navigate("/mypage/myreg", { replace: true });
     } catch (err) {
       throw new Error(toErrorMessage(err));
     }
+    const after = await getProduct(pid).catch(() => null);
+    window.alert(
+      after?.pendingDelete
+        ? "진행 중인 거래가 있어 삭제 대기 상태가 됐어요.\n거래가 모두 끝나면 자동으로 삭제돼요."
+        : "상품을 삭제했어요.",
+    );
+    navigate("/mypage/myreg", { replace: true });
   };
 
   return (
