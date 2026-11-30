@@ -2127,6 +2127,15 @@
 .legacy-mypage .schedule-confirm{background:#00462e;}
 @media(max-width:480px){.legacy-mypage .schedule-period-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
 
+/* Requested mypage spacing and calendar badge fixes only. */
+.legacy-mypage .calendar .calday .day-tags .purchase { background: #e9f5e9; color: #267443; }
+.legacy-mypage .calendar .calday .day-tags .sale { background: #fef0df; color: #a15d20; }
+.legacy-mypage .main > .profile { margin-top: 16px; }
+.legacy-mypage .main > .reviewrow { grid-template-columns: 88px minmax(0, 1fr) 74px; column-gap: 12px; }
+@media (max-width: 700px) {
+  .legacy-mypage .main > .reviewrow { grid-template-columns: 64px minmax(0, 1fr); }
+}
+
 /* New reservation marker */
 .legacy-mypage .calendar .calday b .new-order-mark,
 .legacy-mypage .calgrid .day-cell b .new-order-mark { color: #c7192d; font-weight: 700; display: inline; background: none; padding: 0; margin: 0; }
