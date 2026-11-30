@@ -1,3 +1,15 @@
+"""
+장바구니 (백3)
+
+DB  carts/{uid}/{cartKey}: {pid, tradeKey, locationId, quantity, addedAt}
+    cartKey = {pid}_{tradeKey}_{locationId}  → 같은 조합은 새 항목 없이 수량만 합산
+
+- 담아도 시간·재고를 잡지 않는다 (확정은 예약 순간 선착순).
+- cartKey를 '_'로 잘라 읽지 않는다 (pid에 '_'가 있을 수 있음) → 값 안의 필드에서 읽기.
+- 담기·변경은 order_lock 안에서 처리: 같은 순간 예약(POST /orders)이 그 항목을 지우는 것과
+  변경이 엇갈려 "예약한 항목이 장바구니에 되살아나는" 일을 막는다.
+"""
+
 from firebase_admin import db
 
 from services.order_service import (
