@@ -9,6 +9,7 @@ import {
 import SearchBar from "../SearchBar/SearchBar";
 import useAuth from "../../hooks/useAuth";
 import useRecentSearches from "../../hooks/useRecentSearches";
+import useRecommendedProducts from "../../hooks/useRecommendedProducts";
 import { CATEGORIES } from "../../constants/categories";
 import styles from "./Header.module.css";
 
@@ -28,13 +29,17 @@ export default function Header() {
   // 로그인 상태 (AuthProvider 가 /auth/me 로 확인한 값)
   const { isLoggedIn, logout } = useAuth();
 
-  const { recentSearches, addRecent, removeRecent, clearRecent } =
+  // 최근 검색어 — 로그인: 서버(/users/me/recent-searches), 비로그인: localStorage
+  const { recentSearches, addRecent, removeRecent, clearRecent, historyKey } =
     useRecentSearches();
+
+  // 검색창의 추천 상품 — GET /products/recommended (최근 검색어가 바뀌면 다시 불러옴)
+  const recommendedProducts = useRecommendedProducts(historyKey);
 
   // 검색창 초기값 — /products?q=... 에서는 URL 검색어, 그 외 페이지는 빈 칸
   const initialKeyword = isProductList ? currentQuery : "";
 
-  // 검색 (입력, 추천 검색어, 최근 검색어 클릭 모두) → 최근 검색어에 저장하고 결과 페이지로 이동
+  // 검색 (입력, 추천 검색어, 최근 검색어 클릭 모두) → 최근 검색어에 한 번 저장하고 결과 페이지로 이동
   const handleSearch = (keyword) => {
     addRecent(keyword);
     navigate(`/products?q=${encodeURIComponent(keyword)}`);
@@ -58,7 +63,6 @@ export default function Header() {
           Emade
         </Link>
 
-        {/* TODO: 추천 상품 API 가 생기면 recommendedProducts 에 상품 목록을 넘겨 주세요. */}
         <SearchBar
           initialQuery={initialKeyword}
           onSearch={handleSearch}
@@ -66,7 +70,7 @@ export default function Header() {
           recentSearches={recentSearches}
           onRemoveRecent={removeRecent}
           onClearRecent={clearRecent}
-          recommendedProducts={[]}
+          recommendedProducts={recommendedProducts}
         />
 
         <div className={styles.menu}>
