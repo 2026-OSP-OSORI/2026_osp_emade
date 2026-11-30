@@ -2,13 +2,13 @@ import json
 from base64 import b64decode, urlsafe_b64encode
 from binascii import Error as Base64Error
 from secrets import choice
-from unicodedata import normalize
 
 from firebase_admin import db
 
 from services.order_service import fail_overdue_for_seller
 from services.product_rules import ENDED, ON_SALE, TEMP_SOLD_OUT, delete_updates, status_after_stock
 from services.schedule_service import get_weekly, has_schedule
+from services.search_history_service import list_recent_searches, normalize_search_text
 from services.trade_errors import is_valid_key, trade_error
 from utils.exceptions import AppError
 from utils.locks import order_lock
@@ -24,6 +24,7 @@ _DEFAULT_LIMIT = 20
 _MAX_LIMIT = 50
 _POPULAR_DEFAULT_LIMIT = 3
 _POPULAR_MAX_LIMIT = 10
+_RECOMMENDED_LIMIT = 4
 _STATUSES = {ON_SALE, TEMP_SOLD_OUT, ENDED}
 
 
@@ -330,10 +331,6 @@ def _product_card(pid, product, is_liked):
     }
 
 
-def _normalize_search_text(value):
-    return normalize("NFC", value).casefold() if isinstance(value, str) else ""
-
-
 def _user_likes(uid):
     return db.reference(f"likes/{uid}").get() or {}
 
@@ -343,7 +340,7 @@ def list_products(uid, query):
     seller_id = query.get("sellerId")
     category = query.get("category")
     status = query.get("status")
-    keyword = _normalize_search_text(query.get("query")).strip()
+    keyword = normalize_search_text(query.get("query")).strip()
     if sort not in ("newest", "soldCount", "popular"):
         raise _invalid("*상품 정렬 조건을 다시 확인해주세요.")
     if seller_id is not None and not _valid_key(seller_id):
@@ -371,7 +368,7 @@ def list_products(uid, query):
         and (seller_id is None or product.get("sellerId") == seller_id)
         and (category is None or product.get("category") == category)
         and (status is None or product.get("status") == status)
-        and (not keyword or keyword in _normalize_search_text(product.get("name")))
+        and (not keyword or keyword in normalize_search_text(product.get("name")))
     ]
     def sort_key(item):
         return _sort_key(item, sort, scores)
@@ -409,6 +406,28 @@ def list_popular_products(uid, query):
         if len(rankings) == limit:
             break
     return rankings
+
+
+def list_recommended_products(uid, query):
+    limit = _query_limit(query, _RECOMMENDED_LIMIT, _RECOMMENDED_LIMIT)
+    history = list_recent_searches(uid) if uid else []
+    keywords = [normalize_search_text(entry["keyword"]) for entry in history]
+
+    def sort_key(item):
+        pid, product = item
+        name = normalize_search_text(product.get("name"))
+        rank = next((index for index, keyword in enumerate(keywords) if keyword in name), len(keywords))
+        return -rank, product.get("createdAt") or 0, pid
+
+    products = db.reference("products").get() or {}
+    candidates = (
+        (pid, product) for pid, product in products.items()
+        if isinstance(product, dict) and product.get("status") == ON_SALE
+        and not product.get("deleted") and not product.get("pendingDelete")
+    )
+    page = sorted(candidates, key=sort_key, reverse=True)[:limit]
+    likes = _user_likes(uid) if uid and page else {}
+    return [_product_card(pid, product, pid in likes) for pid, product in page]
 
 
 def like_product(uid, pid):

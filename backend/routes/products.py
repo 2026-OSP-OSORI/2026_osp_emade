@@ -27,6 +27,12 @@ def popular_products():
     return jsonify(success=True, data=data), 200
 
 
+@products_bp.route("/recommended", methods=["GET"])
+def recommended_products():
+    data = product_service.list_recommended_products(get_current_uid(), request.args)
+    return jsonify(success=True, data=data)
+
+
 @products_bp.route("/<pid>/likes", methods=["POST"])
 @login_required
 def like_product(pid):
