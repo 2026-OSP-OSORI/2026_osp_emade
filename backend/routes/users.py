@@ -2,7 +2,7 @@ from flask import Blueprint, jsonify, request
 
 from utils.auth import get_current_uid, login_required
 
-from services import follow_service, product_service, user_service
+from services import follow_service, product_service, search_history_service, user_service
 
 users_bp = Blueprint("users", __name__, url_prefix="/users")
 
@@ -34,6 +34,36 @@ def my_summary():
 def my_likes():
     data = product_service.list_liked_products(get_current_uid(), request.args)
     return jsonify(success=True, data=data)
+
+
+@users_bp.route("/me/recent-searches", methods=["GET"])
+@login_required
+def my_recent_searches():
+    data = search_history_service.list_recent_searches(get_current_uid())
+    return jsonify(success=True, data=data)
+
+
+@users_bp.route("/me/recent-searches", methods=["POST"])
+@login_required
+def save_recent_search():
+    body = request.get_json(silent=True)
+    keyword = body.get("keyword") if isinstance(body, dict) else None
+    data = search_history_service.save_search(get_current_uid(), keyword)
+    return jsonify(success=True, data=data)
+
+
+@users_bp.route("/me/recent-searches/<search_id>", methods=["DELETE"])
+@login_required
+def delete_recent_search(search_id):
+    search_history_service.remove_search(get_current_uid(), search_id)
+    return jsonify(success=True, data=None)
+
+
+@users_bp.route("/me/recent-searches", methods=["DELETE"])
+@login_required
+def clear_recent_searches():
+    search_history_service.clear_searches(get_current_uid())
+    return jsonify(success=True, data=None)
 
 
 # 닉네임 변경 API
