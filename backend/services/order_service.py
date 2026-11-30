@@ -507,6 +507,8 @@ def list_orders(uid, role, month, limit, cursor):
         except ValueError:
             raise trade_error("INVALID_TIME_RANGE")
         start, end = month_range_ms(month)
+        #판매자가 마지막으로 일정 페이지에 들어온 시각 (한 번도 안 들어왔으면 0)
+        last_seen = db.reference(f"users/{uid}/lastSeenScheduleAt").get() or 0
 
         orders = []
         for r in roles:
@@ -518,10 +520,16 @@ def list_orders(uid, role, month, limit, cursor):
                     orders.append(o)
         orders.sort(key=lambda o: (o["tradeStartAt"], o["oid"]))
 
-        db.reference(f"users/{uid}/lastSeenScheduleAt").set(now_ms())   # 메뉴 ! 없애기
+         #    → 조회만으로는 ! 를 끄지 않음. PATCH /badges/me/schedule(mark_schedule_seen)에서만 끔
+        items = []
+        for o in orders:
+            item = _summary(o, uid, now)
+            item["isNew"] = item["role"] == "selling" and (o.get("createdAt") or 0) > last_seen
+            items.append(item)
+
         return {
             "month": month,
-            "items": [_summary(o, uid, now) for o in orders],
+            "items": items,
             "nextCursor": None,
             "upcomingCount": count_upcoming(uid),
         }
@@ -602,7 +610,7 @@ def get_order_detail(uid, oid):
 
 def get_order_badges(uid):
     """{"schedule": 나의 거래 일정 메뉴 !, "orders": 거래 내역 메뉴 !}
-    - schedule: 판매자로서 새 예약을 받은 뒤 일정 페이지를 아직 안 봤으면
+    - schedule: 판매자로서 새 예약을 받은 뒤 "나의 거래 일정" 페이지에아직 안 들어갓으면
     - orders  : 내 주문 중 확정 대기(거래 시각 ~ +24시간, 아직 CONFIRMED)가 있으면"""
     user = db.reference(f"users/{uid}").get() or {}
     last_order = user.get("lastOrderAt") or 0
@@ -618,3 +626,9 @@ def get_order_badges(uid):
             break
 
     return {"schedule": last_order > last_seen, "orders": awaiting}
+
+
+def mark_schedule_seen(uid):
+    """[PATCH /badges/me/schedule] 나의 거래 일정 페이지 진입 → 메뉴 ! 와 캘린더 새 예약 표시(isNew) 끄기.
+    본인 값 하나만 덮어쓰므로 order_lock 필요 없음"""
+    db.reference(f"users/{uid}/lastSeenScheduleAt").set(now_ms())
