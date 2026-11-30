@@ -582,11 +582,15 @@ def get_order_detail(uid, oid):
         "confirmedAt": ms_to_iso(o.get("confirmedAt")),
         "failedAt": ms_to_iso(o.get("failedAt")),
         "createdAt": ms_to_iso(o.get("createdAt")),
+        "failedBy": o.get("failedBy"),            # 미성사로 실패했으면 uid, 자동 실패면 null
+        
         "actions": {
             "canCancel": shown == "UPCOMING",
             "canComplete": shown == "AWAITING_CONFIRM",
+            "canFail": shown == "AWAITING_CONFIRM",
             "canReview": is_buyer and o.get("status") == "COMPLETED" and not o.get("reviewId"),
             "canReorder": can_reorder,
+            
         },
     })
     return data
