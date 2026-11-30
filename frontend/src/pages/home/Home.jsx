@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Card from "../../components/Card/Card";
-import { getPopularProducts, getProducts } from "../../api/products";
+import { getPopularProducts, getRecommendedProducts } from "../../api/products";
 import styles from "./Home.module.css";
 import bannerImage from "../../assets/img/banner.png"; // 배너 사진 import
 
@@ -16,8 +16,9 @@ const RECOMMEND_COUNT = 4;
 
 // 인기 상품: GET /products/popular (기본 3개라 limit 6 을 꼭 넘김)
 const fetchPopular = () => getPopularProducts({ limit: POPULAR_COUNT });
-// 추천 상품: 추천 API 가 없어서 상품 목록(최신순) 앞 4개
-const fetchRecommended = () => getProducts({ limit: RECOMMEND_COUNT });
+// 추천 상품: GET /products/recommended (최대 4개, 로그인 상태면 최근 검색어 기반)
+const fetchRecommended = () =>
+  getRecommendedProducts({ limit: RECOMMEND_COUNT });
 
 // 상품 불러오기 — 실패하면 빈 목록
 function useProducts(fetchProducts, count) {
@@ -39,7 +40,6 @@ function useProducts(fetchProducts, count) {
 export default function Home() {
   const popular = useProducts(fetchPopular, POPULAR_COUNT);
 
-  // 추천 API 없음 → 상품 목록 앞 4개
   const recommended = useProducts(fetchRecommended, RECOMMEND_COUNT);
 
   // 배너 이미지를 못 불러오면 숨기기
