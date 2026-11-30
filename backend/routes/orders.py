@@ -60,3 +60,9 @@ def cancel_order(oid):
 def complete_order(oid):
     data = order_service.complete_order(oid, get_current_uid())
     return jsonify(success=True, data=data)
+
+@orders_bp.route("/<oid>/fail", methods=["PATCH"])
+@login_required
+def fail_order(oid):
+    data = order_service.fail_order(oid, get_current_uid())
+    return jsonify(success=True, data=data)

@@ -13,7 +13,7 @@ _ERRORS = {
     "PRODUCT_NOT_FOUND": (404, "*상품을 찾을 수 없습니다."),
     "PRODUCT_NOT_AVAILABLE": (409, "*현재 판매 중인 상품이 아닙니다."),
     "OUT_OF_STOCK": (409, "*재고가 부족합니다."),
-    "SCHEDULE_NOT_FOUND": (404, "*판매자가 거래 시간을 등록하지 않았습니다."),
+    "SCHEDULE_NOT_FOUND": (404, "*판매자가 거래 시간을 등록하지 않았습니다."),#백3에서 보낼때는 "판매자의 거래가능 시간이 없을때"임. 참고바람
     "INVALID_TIME_RANGE": (400, "*날짜 또는 시간이 올바르지 않습니다."),
     "PAST_TIME_BLOCK": (400, "*이미 지난 시간입니다."),
     "BOOKING_NOT_AVAILABLE": (409, "*예약할 수 없는 시간입니다."),
