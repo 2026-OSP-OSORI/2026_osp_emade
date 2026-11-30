@@ -2126,3 +2126,7 @@
 .legacy-mypage .schedule-dialog-actions button{width:132px;padding:10px 0;}
 .legacy-mypage .schedule-confirm{background:#00462e;}
 @media(max-width:480px){.legacy-mypage .schedule-period-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
+
+/* New reservation marker */
+.legacy-mypage .calendar .calday b .new-order-mark,
+.legacy-mypage .calgrid .day-cell b .new-order-mark { color: #c7192d; font-weight: 700; display: inline; background: none; padding: 0; margin: 0; }
