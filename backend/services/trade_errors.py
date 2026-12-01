@@ -20,6 +20,8 @@ _ERRORS = {
     "BOOKING_CONFLICT": (409, "*이미 예약된 시간입니다."),
     "RESERVED_BLOCK": (409, "*예약이 있는 시간은 막을 수 없습니다."),
     "ORDER_NOT_FOUND": (404, "*주문을 찾을 수 없습니다."),
+    "DEMO_NOT_AVAILABLE": (404, "*시연 기능을 사용할 수 없습니다."),
+    "DEMO_ORDER_NOT_ELIGIBLE": (409, "*이 주문은 시연용 거래 시간 도착을 처리할 수 없습니다."),
     "ORDER_ALREADY_CANCELED": (409, "*이미 취소된 거래입니다."),
     "ORDER_ALREADY_COMPLETED": (409, "*이미 완료된 거래입니다."),
     "ORDER_CANNOT_CANCEL": (409, "*거래 시각이 지나 취소할 수 없습니다."),

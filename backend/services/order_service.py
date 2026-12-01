@@ -14,6 +14,7 @@
   COMPLETED / CANCELED / FAILED            → 그대로
 """
 
+import os
 from collections import Counter
 
 from firebase_admin import db
@@ -71,14 +72,29 @@ def location_text(product, location_id):
     return (product.get("locations") or {}).get(location_id)
 
 
+def _demo_user_ids():
+    if os.getenv("DEMO_MODE") != "true":
+        return set()
+    return {uid.strip() for uid in os.getenv("DEMO_USER_IDS", "").split(",") if uid.strip()}
+
+
+def _is_demo_order(o, demo_users):
+    return o.get("buyerId") in demo_users and o.get("sellerId") in demo_users
+
+
+def _has_trade_started(o, now):
+    if now >= o["tradeStartAt"]:
+        return True
+    return o.get("demoReadyAt") is not None and _is_demo_order(o, _demo_user_ids())
+
+
 def display_status(o, now):
     status = o.get("status")
     if status != "CONFIRMED":
         return status                       # COMPLETED / CANCELED / FAILED
-    start = o["tradeStartAt"]
-    if now < start:
+    if not _has_trade_started(o, now):
         return "UPCOMING"
-    if now < start + FAIL_AFTER_MS:
+    if not _is_overdue(o, now):
         return "AWAITING_CONFIRM"
     return "FAILED"                          # 아직 안 바뀐 기한 지난 주문 (보통은 fail_if_overdue가 먼저 바꿈)
 
@@ -325,6 +341,24 @@ def _get_my_order_locked(oid, uid):
     return o
 
 
+def advance_demo_order_time(oid, uid):
+    demo_users = _demo_user_ids()
+    if not demo_users:
+        raise trade_error("DEMO_NOT_AVAILABLE")
+
+    with order_lock:
+        o = _get_my_order_locked(oid, uid)
+        now = now_ms()
+        if not _is_demo_order(o, demo_users) or o.get("status") != "CONFIRMED" or _is_overdue(o, now):
+            raise trade_error("DEMO_ORDER_NOT_ELIGIBLE")
+
+        # 예약 시간과 슬롯 인덱스는 그대로 두고 이 주문의 시간 도착만 기록한다.
+        if not _has_trade_started(o, now):
+            db.reference(f"orders/{oid}/demoReadyAt").set(now)
+
+    return {"oid": oid, "status": "CONFIRMED", "displayStatus": "AWAITING_CONFIRM"}
+
+
 def _raise_if_finished(o, cannot_code):
     status = o.get("status")
     if status == "CANCELED":
@@ -342,7 +376,7 @@ def cancel_order(oid, uid):
 
         now = now_ms()
         product = _get_product(o["pid"]) or {}
-        if now >= o["tradeStartAt"]:
+        if _has_trade_started(o, now):
             if _is_overdue(o, now):                 # 보는 김에 실패 처리
                 db.reference().update(_fail_updates(o, product, now))
             raise trade_error("ORDER_CANNOT_CANCEL")
@@ -373,7 +407,7 @@ def complete_order(oid, uid):
         now = now_ms()
         pid, seller_id = o["pid"], o["sellerId"]
         product = _get_product(pid) or {}
-        if now < o["tradeStartAt"]:
+        if not _has_trade_started(o, now):
             raise trade_error("ORDER_CANNOT_COMPLETE")
         if _is_overdue(o, now):
             db.reference().update(_fail_updates(o, product, now))
@@ -415,7 +449,7 @@ def fail_order(oid, uid):
 
         now = now_ms()
         product = _get_product(o["pid"]) or {}
-        if now < o["tradeStartAt"]:                   # 거래 시각 전이면 취소를 써야 함
+        if not _has_trade_started(o, now):                   # 거래 시각 전이면 취소를 써야 함
             raise trade_error("ORDER_CANNOT_FAIL")
         if _is_overdue(o, now):                       # 이미 24시간 지남 -> 자동 실패로 처리
             db.reference().update(_fail_updates(o, product, now))
@@ -595,6 +629,7 @@ def get_order_detail(uid, oid):
         "actions": {
             "canCancel": shown == "UPCOMING",
             "canComplete": shown == "AWAITING_CONFIRM",
+            "canAdvanceDemoTime": shown == "UPCOMING" and _is_demo_order(o, _demo_user_ids()),
             "canFail": shown == "AWAITING_CONFIRM",
             "canReview": is_buyer and o.get("status") == "COMPLETED" and not o.get("reviewId"),
             "canReorder": can_reorder,
