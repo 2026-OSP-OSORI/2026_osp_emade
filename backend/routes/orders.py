@@ -4,6 +4,7 @@ from services import order_service
 from utils.auth import get_current_uid, login_required
 
 orders_bp = Blueprint("orders", __name__, url_prefix="/orders")
+demo_orders_bp = Blueprint("demo_orders", __name__, url_prefix="/demo/orders")
 
 DEFAULT_LIMIT = 20
 MAX_LIMIT = 50
@@ -65,4 +66,11 @@ def complete_order(oid):
 @login_required
 def fail_order(oid):
     data = order_service.fail_order(oid, get_current_uid())
+    return jsonify(success=True, data=data)
+
+
+@demo_orders_bp.route("/<oid>/advance-time", methods=["PATCH"])
+@login_required
+def advance_demo_order_time(oid):
+    data = order_service.advance_demo_order_time(oid, get_current_uid())
     return jsonify(success=True, data=data)
