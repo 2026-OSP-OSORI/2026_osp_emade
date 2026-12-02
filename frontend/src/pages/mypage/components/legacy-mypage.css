@@ -2058,11 +2058,13 @@
 .legacy-mypage .mp-review-meta {display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
 .legacy-mypage .reviewedit > * {min-height:32px;box-sizing:border-box;}
 .legacy-mypage .calendar .calday.selected {outline:2px solid #075336;outline-offset:-2px;}
-.legacy-mypage .calendar .calday:hover .mp-calendar-tooltip,.legacy-mypage .calendar .calday:focus-within .mp-calendar-tooltip {display:block;pointer-events:none;}
+.legacy-mypage .calendar .calday:hover .mp-calendar-tooltip,.legacy-mypage .calendar .calday:focus-within .mp-calendar-tooltip {display:block;pointer-events:auto;}
 .legacy-mypage .calendar .calday:hover,.legacy-mypage .calendar .calday:focus-within {z-index:6;}
 .legacy-mypage .calendar .calday:nth-child(7n),.legacy-mypage .calendar .calday:nth-child(7n - 1),.legacy-mypage .calendar .calday:nth-child(7n - 2) {--mp-tooltip-right:1;}
 .legacy-mypage .calendar .calday:nth-child(7n) .mp-calendar-tooltip,.legacy-mypage .calendar .calday:nth-child(7n - 1) .mp-calendar-tooltip,.legacy-mypage .calendar .calday:nth-child(7n - 2) .mp-calendar-tooltip {left:auto;right:calc(100% + 8px);}
-.legacy-mypage .mp-calendar-tooltip {max-height:280px;overflow:hidden;}
+.legacy-mypage .mp-calendar-tooltip {max-height:min(280px,60vh);overflow-y:auto;overscroll-behavior:contain;}
+.legacy-mypage .calendar .calday .mp-calendar-tooltip{left:100%;}
+.legacy-mypage .calendar .calday:nth-child(7n) .mp-calendar-tooltip,.legacy-mypage .calendar .calday:nth-child(7n - 1) .mp-calendar-tooltip,.legacy-mypage .calendar .calday:nth-child(7n - 2) .mp-calendar-tooltip{left:auto;right:100%;}
 .legacy-mypage .mp-calendar-tooltip .tooltip-detail {min-width:0;overflow-wrap:anywhere;}
 @media(max-width:800px){.legacy-mypage .dashboard-history-list .historyrow{grid-template-columns:78px minmax(0,1fr);}.legacy-mypage .dashboard-history-list .hdate,.legacy-mypage .dashboard-history-list .hbuttons{grid-column:2;}.legacy-mypage .calendar .calday .mp-calendar-tooltip{left:0;right:auto;width:220px;max-width:65vw;}.legacy-mypage .calendar .calday:nth-child(7n) .mp-calendar-tooltip,.legacy-mypage .calendar .calday:nth-child(7n - 1) .mp-calendar-tooltip,.legacy-mypage .calendar .calday:nth-child(7n - 2) .mp-calendar-tooltip{left:auto;right:0;}}
 
@@ -2139,3 +2141,10 @@
 /* New reservation marker */
 .legacy-mypage .calendar .calday b .new-order-mark,
 .legacy-mypage .calgrid .day-cell b .new-order-mark { color: #c7192d; font-weight: 700; display: inline; background: none; padding: 0; margin: 0; }
+
+/* Schedule availability and new reservation markers */
+.legacy-mypage .calendar .calday.mp-available-day,.legacy-mypage .calendar .calday.mp-partly-blocked{background:#e2eef9;}
+.legacy-mypage .calendar .calday.mp-partly-blocked,.legacy-mypage .calendar .calday.mp-fully-blocked{border:1px dashed #7599bc;}
+.legacy-mypage .calendar .calday.mp-fully-blocked{background:#fff;}
+.legacy-mypage .calendar .calday.mp-today{outline:2px solid #075336;outline-offset:-2px;}
+.legacy-mypage .mp-new-badge{background:#c7192d;color:white;border-radius:12px;padding:2px 6px;font-size:11px;}
