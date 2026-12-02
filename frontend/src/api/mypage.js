@@ -1,7 +1,7 @@
 import {api} from './client';
 import {getProducts} from './products';
 import {getMySchedule} from './schedules';
-const q=o=>{const s=new URLSearchParams();Object.entries(o).forEach(([k,v])=>{if(v!==undefined&&v!==null&&v!=='')s.set(k,v)});return s.size?'?'+s.toString():''};
+const q=o=>{const s=new URLSearchParams();Object.entries(o).forEach(([k,v])=>{if(v!==undefined&&v!==null&&v!=='')s.set(k,v)});const t=s.toString();return t?'?'+t:''};
 export const myProfile=()=>api.get('/users/me');
 export const changeNickname=nickname=>api.patch('/users/me/nickname',{nickname});
 export const changeProfileImage=file=>{const body=new FormData();body.append('image',file);return api.patch('/users/me/profile-image',body)};
