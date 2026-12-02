@@ -4,25 +4,27 @@
 //   들어오면 먼저 거래 내역 확인서(GET /orders/{oid})로 지금 상태를 확인합니다.
 //     - actions.canComplete = true  → '거래 완료' 버튼 사용 가능 (거래 시각 ~ +24시간)
 //     - 거래 시각 전(UPCOMING)       → 아직 확정할 수 없다고 안내
-//     - 취소 / 실패                    → 확정할 수 없다고 안내
-//     - 이미 완료                      → 거래 내역으로 돌아감
+//     - 이미 완료 / 실패 / 취소         → 거래 내역으로 돌아감 (더 처리할 게 없음)
 //   '거래 완료' → PATCH /orders/{oid}/complete → 성공하면
 //       구매자(role: buying)  → 리뷰 작성(/reviews/new?oid=)으로
 //       판매자(role: selling) → 거래 내역(/mypage/history)으로
-//   '거래 미성사' → 명세에 미성사 API 가 없어서 서버에는 보내지 않고 거래 내역 확인서로 이동합니다.
-//                   (아무도 확정하지 않으면 거래 시각 24시간 뒤 서버가 '거래 실패'로 처리)
+//   '거래 미성사' → 확인 창 → PATCH /orders/{oid}/fail → 거래 실패(FAILED)로 바뀌고 거래 내역으로
+//                   (되돌릴 수 없어서 한 번 더 확인. 아무도 누르지 않으면 24시간 뒤 서버가 자동 실패 처리)
 //   로그인이 필요한 화면이라, 로그인하지 않았으면 로그인 후 다시 이 화면으로 돌아옵니다.
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { completeTrade, getOrder } from "../../api/orders";
+import { completeTrade, failTrade, getOrder } from "../../api/orders";
 import useAuth from "../../hooks/useAuth";
 import { toErrorMessage } from "../../utils/validation";
 import styles from "./TradeConfirm.module.css";
 
+// 끝난 거래 (완료 · 실패 · 취소) — 이 화면에서 더 할 일이 없어서 거래 내역으로 보냄
+const FINISHED = ["COMPLETED", "FAILED", "CANCELED"];
+
 // 화면에 보여 줄 상태 정하기
-//   ready: 확정 가능 / upcoming: 거래 시각 전 / done: 완료(→ 거래 내역으로 이동) / closed: 취소·실패
+//   ready: 확정 가능 / upcoming: 거래 시각 전 / done: 끝난 거래(→ 거래 내역으로 이동) / closed: 그 밖
 const toView = (order) => {
-  if (order.status === "COMPLETED" || order.displayStatus === "COMPLETED")
+  if (FINISHED.includes(order.status) || FINISHED.includes(order.displayStatus))
     return "done";
   if (order.actions?.canComplete) return "ready";
   if (order.displayStatus === "UPCOMING") return "upcoming";
@@ -45,7 +47,7 @@ const TEXT = {
   },
   closed: {
     title: "확정할 수 없는 거래예요",
-    desc: "취소되었거나 확정 기한이 지난 거래예요.",
+    desc: "거래 상태는 거래 내역에서 확인해 주세요.",
   },
 };
 
@@ -57,7 +59,7 @@ export default function TradeConfirm() {
 
   // 불러온 주문을 어떤 id 의 것인지와 함께 보관
   const [result, setResult] = useState({ id: null, order: null, error: "" });
-  const [sending, setSending] = useState(false);
+  const [sending, setSending] = useState(null); // 보내는 중인 요청: "complete" | "fail" | null
   const [error, setError] = useState("");
 
   // 로그인 안 했으면 로그인 화면으로 (로그인 후 다시 여기로)
@@ -82,7 +84,7 @@ export default function TradeConfirm() {
     };
   }, [id, isLoggedIn]);
 
-  // 이미 완료된 주문으로 들어오면 (새로고침 · 뒤로 가기 등) 바로 거래 내역으로
+  // 이미 끝난 주문(완료 · 실패 · 취소)으로 들어오면 (새로고침 · 뒤로 가기 등) 바로 거래 내역으로
   const loadedOrder = result.id === id ? result.order : null;
   useEffect(() => {
     if (loadedOrder && toView(loadedOrder) === "done") {
@@ -100,25 +102,61 @@ export default function TradeConfirm() {
     navigate(next, { replace: true });
   };
 
+  const goHistory = () => navigate("/mypage/history", { replace: true });
+
+  // 처리할 수 없다는 에러가 오면 주문을 다시 확인해서
+  //   그 사이 끝난 거래(상대방이 미성사 · 확정, 24시간 지남)면 거래 내역으로, 아니면 에러 문구
+  const handleRejected = async (err) => {
+    try {
+      const latest = await getOrder(id);
+      if (toView(latest) === "done") {
+        goHistory();
+        return;
+      }
+    } catch {
+      // 다시 확인하지 못하면 원래 에러를 보여 줌
+    }
+    setError(toErrorMessage(err));
+    setSending(null);
+  };
+
   const handleComplete = async () => {
     if (sending) return;
-    setSending(true);
+    setSending("complete");
     setError("");
     try {
       await completeTrade(id);
       goNext();
     } catch (err) {
-      // 상대방이 먼저 눌렀으면 이미 완료된 것 → 똑같이 다음 화면으로
+      // 상대방이 먼저 확정했으면 이미 완료된 것 → 똑같이 다음 화면으로
       if (err.code === "ORDER_ALREADY_COMPLETED") goNext();
-      else {
-        setError(toErrorMessage(err));
-        setSending(false);
-      }
+      // 상대방이 먼저 미성사로 처리했거나 기한이 지났으면 → 거래 내역으로
+      else await handleRejected(err);
     }
   };
 
-  // 미성사: 서버에 보내지 않고 거래 내역 확인서로 (위 설명 참고)
-  const handleFail = () => navigate(`/mypage/history/${id}`);
+  // 미성사: 확인 후 PATCH /orders/{oid}/fail → 거래 실패로 바뀌고 거래 내역으로
+  const handleFail = async () => {
+    if (sending) return;
+    const ok = window.confirm(
+      "거래가 이루어지지 않았나요?\n미성사로 처리하면 '거래 실패'로 바뀌고 되돌릴 수 없어요.",
+    );
+    if (!ok) return;
+    setSending("fail");
+    setError("");
+    try {
+      await failTrade(id);
+      goHistory();
+    } catch (err) {
+      // 이미 실패 처리됐거나(상대방 · 24시간 지남) 상대방이 먼저 확정했으면 → 거래 내역으로
+      if (
+        err.code === "ORDER_ALREADY_FAILED" ||
+        err.code === "ORDER_ALREADY_COMPLETED"
+      )
+        goHistory();
+      else await handleRejected(err);
+    }
+  };
 
   if (isLoading || !isLoggedIn) return null; // 로그인 확인 중에는 빈 화면
 
@@ -166,17 +204,17 @@ export default function TradeConfirm() {
                     type="button"
                     className={`${styles.button} ${styles.primary}`}
                     onClick={handleComplete}
-                    disabled={sending}
+                    disabled={Boolean(sending)}
                   >
-                    {sending ? "처리 중..." : "거래 완료"}
+                    {sending === "complete" ? "처리 중..." : "거래 완료"}
                   </button>
                   <button
                     type="button"
                     className={styles.button}
                     onClick={handleFail}
-                    disabled={sending}
+                    disabled={Boolean(sending)}
                   >
-                    거래 미성사
+                    {sending === "fail" ? "처리 중..." : "거래 미성사"}
                   </button>
                 </>
               ) : (
