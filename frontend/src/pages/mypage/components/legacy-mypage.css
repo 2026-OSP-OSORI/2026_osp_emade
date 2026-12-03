@@ -2148,3 +2148,9 @@
 .legacy-mypage .calendar .calday.mp-fully-blocked{background:#fff;}
 .legacy-mypage .calendar .calday.mp-today{outline:2px solid #075336;outline-offset:-2px;}
 .legacy-mypage .mp-new-badge{background:#c7192d;color:white;border-radius:12px;padding:2px 6px;font-size:11px;}
+
+/* Calendar hover: allow the existing card to escape its date cell. */
+.legacy-mypage .calendar .calday { overflow: visible; }
+.legacy-mypage .calendar .calday .day-tags { max-height: 48px; overflow: hidden; }
+.legacy-mypage .calendar .calday .mp-calendar-tooltip { box-sizing: border-box; max-width: min(300px, 80vw); }
+.legacy-mypage .mp-calendar-tooltip .tooltip-detail small { white-space: normal; overflow-wrap: anywhere; }
