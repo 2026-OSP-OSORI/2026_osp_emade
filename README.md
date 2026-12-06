@@ -483,7 +483,12 @@ npm run dev        # http://localhost:5173
     <td align="center"><img src="https://github.com/kingdain39.png" width="60" /></td>
     <td align="center"><b>정다인</b><br/><a href="https://github.com/kingdain39">@kingdain39</a></td>
     <td align="center">Backend</td>
-    <td>담당 내용</td>
+    <td>
+      <b>[스케줄]</b> 판매자 주간 스케줄 등록, 날짜별 예외(시간 막기), 구매 가능 날짜·30분 블록 조회<br/>
+      <b>[장바구니]</b> 담기·수량 변경·삭제<br/>
+      <b>[주문]</b> 주문 생성·목록·상세, 거래 취소·확정·미성사 처리, 재고 차감·복구<br/>
+      <b>[공통]</b> 동시 요청 잠금(lock), 시간 변환 유틸, 거래 에러 형식, 마이페이지 알림 배지 API
+    </td>
   </tr>
   <tr>
     <td align="center"><img src="https://github.com/profobbb.png" width="60" /></td>
