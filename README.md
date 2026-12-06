@@ -489,7 +489,11 @@ npm run dev        # http://localhost:5173
     <td align="center"><img src="https://github.com/profobbb.png" width="60" /></td>
     <td align="center"><b>박채윤</b><br/><a href="https://github.com/profobbb">@profobbb</a></td>
     <td align="center">Frontend</td>
-    <td>담당 내용</td>
+    <td>
+      <b>[마이페이지]</b> 내 정보, 거래일정, 찜 목록, 내가 등록한 상품, 작성한 리뷰 페이지 구현 및 API 연동<br/>
+      <b>[거래 관리]</b> 구매·판매 거래 내역 및 거래 내역 확인서 구현, 거래 상태별 버튼·UI 조건부 렌더링<br/>
+      <b>[알림]</b> 신규 판매 예약 및 거래 확정 대기 알림 표시, 일정 확인에 따른 알림 상태 동기화
+    </td>
   </tr>
   <tr>
     <td align="center"><img src="https://github.com/Ahyun26.png" width="60" /></td>
