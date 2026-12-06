@@ -84,7 +84,7 @@ function TradeStatementContent({ id }) {
                   onClick={handleAdvanceTime}
                   disabled={advancing}
                 >
-                  {advancing ? "처리 중..." : "시연용 거래 시간 도착"}
+                  {advancing ? "처리 중..." : "데모용"}
                 </button>
               )}
               {order.actions?.canComplete && (
