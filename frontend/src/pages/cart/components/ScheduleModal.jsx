@@ -41,10 +41,23 @@ export default function ScheduleModal({ item, onSubmit, onClose }) {
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
-  const placeName = locations.find((l) => l.id === locationId)?.name ?? item.location ?? "거래 장소 선택";
+  // 판매자가 장소를 지웠으면(INVALID_LOCATION) 지금 장소는 목록에 없음 → 새로 고르도록
+  const loaded = locations.length > 0;
+  const placeValid = locations.some((l) => l.id === locationId);
+  const placeName = loaded
+    ? (locations.find((l) => l.id === locationId)?.name ?? "거래 장소 선택")
+    : (item.location ?? "거래 장소 선택");
+
+  // 장소만 문제인 항목은 기존 거래 시간을 그대로 선택해 둠 (시간이 마감됐으면 피커에서 선택되지 않아 다시 고르게 됨)
+  const initialTradeKey = item.isValid || item.invalidReason === "INVALID_LOCATION" ? item.tradeKey : "";
 
   const handleDone = async (tradeKey) => {
     if (saving) return;
+    if (loaded && !placeValid) {
+      setError("*거래 장소를 선택해 주세요.");
+      setPlaceOpen(true);
+      return;
+    }
     setSaving(true);
     setError("");
     try {
@@ -91,6 +104,7 @@ export default function ScheduleModal({ item, onSubmit, onClose }) {
                     onClick={() => {
                       setLocationId(l.id);
                       setPlaceOpen(false);
+                      setError("");
                     }}
                   >
                     {l.name}
@@ -102,7 +116,7 @@ export default function ScheduleModal({ item, onSubmit, onClose }) {
           )}
         </div>
 
-        <TradeTimePicker pid={item.pid} value={item.isValid ? item.tradeKey : ""} onDone={handleDone} inline />
+        <TradeTimePicker pid={item.pid} value={initialTradeKey} onDone={handleDone} inline />
 
         {error && (
           <p className={styles.error} role="alert">

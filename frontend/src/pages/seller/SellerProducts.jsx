@@ -55,15 +55,21 @@ export default function SellerProducts() {
   const isFollowing = follow?.uid === sellerId ? follow.isFollowing : Boolean(seller?.isFollowing);
   const followerCount = follow?.uid === sellerId ? follow.followerCount : (seller?.followerCount ?? 0);
 
+  //   요청 중에는 다시 누르지 못하게 (빠르게 여러 번 눌러 요청이 겹치면 팔로워 수가 꼬임)
+  const [followBusy, setFollowBusy] = useState(false);
   const toggleFollow = () =>
     requireLogin(async () => {
+      if (followBusy) return;
       const before = { uid: sellerId, isFollowing, followerCount };
       const next = !isFollowing;
       setFollow({ uid: sellerId, isFollowing: next, followerCount: followerCount + (next ? 1 : -1) });
+      setFollowBusy(true);
       try {
         await (next ? followUser(sellerId) : unfollowUser(sellerId));
       } catch {
         setFollow(before);
+      } finally {
+        setFollowBusy(false);
       }
     });
 
@@ -98,6 +104,7 @@ export default function SellerProducts() {
                   className={`${styles.followBtn} ${isFollowing ? styles.following : ""}`}
                   onClick={toggleFollow}
                   aria-pressed={isFollowing}
+                  disabled={followBusy}
                 >
                   {!isFollowing && <img src={addIcon} alt="" />}
                   {isFollowing ? "팔로잉" : "팔로우"}

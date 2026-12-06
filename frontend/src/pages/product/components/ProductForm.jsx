@@ -223,7 +223,10 @@ export default function ProductForm({ mode, initial, sellerNickname, sellerImage
 
   const handleCancel = () => {
     if (dirty && !window.confirm(`${isEdit ? "수정" : "작성"} 중인 내용이 저장되지 않아요. 나갈까요?`)) return;
-    navigate(-1);
+    // 사이트 안에서 들어왔으면 이전 화면으로, 주소로 바로 들어왔으면 (돌아갈 화면이 없으니) 정해진 화면으로
+    //   react-router 가 history.state.idx 에 이 탭에서 이동한 순번을 기록 (첫 화면이면 0)
+    if (window.history.state?.idx > 0) navigate(-1);
+    else navigate(isEdit && initial?.pid ? `/products/${initial.pid}` : "/mypage/myreg", { replace: true });
   };
 
   const categoryName = Object.keys(CATEGORY_CODES).find((label) => CATEGORY_CODES[label] === category) ?? "";
@@ -551,7 +554,7 @@ export default function ProductForm({ mode, initial, sellerNickname, sellerImage
             <ul className={styles.tips}>
               <li>대표 사진은 작품이 잘 보이는 밝은 사진이 좋아요.</li>
               <li>가격은 재료비와 제작 시간을 함께 고려해 주세요.</li>
-              <li>등록한 상품은 판매자 센터에서 다시 수정할 수 있어요.</li>
+              <li>등록한 상품은 마이페이지 &gt; 내가 등록한 상품에서 다시 수정할 수 있어요.</li>
             </ul>
           </section>
         )}
