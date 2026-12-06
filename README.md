@@ -477,7 +477,13 @@ npm run dev        # http://localhost:5173
     <td align="center"><img src="https://github.com/moonlhi.png" width="60" /></td>
     <td align="center"><b>문윤영</b><br/><a href="https://github.com/moonlhi">@moonlhi</a></td>
     <td align="center">Frontend</td>
-    <td>담당 내용</td>
+    <td>
+      <b>[인증]</b> 로그인·회원가입 (이메일·닉네임 중복 확인, 입력 검증, 로그인 후 원래 페이지로 복귀), 로그인 상태 관리<br/>
+      <b>[공통]</b> 상품 <code>Card</code> 컴포넌트, API 클라이언트 에러 판정·안내, 로그인 만료 처리<br/>
+      <b>[메인·검색]</b> 메인 배너·인기 상품·추천 상품 연동, 최근 검색어 서버 연동, 검색창 추천 상품<br/>
+      <b>[리뷰]</b> 리뷰 목록·상세·작성·수정 구현 및 API 연동<br/>
+      <b>[거래]</b> 거래 확정 화면, 구매 완료 화면
+    </td></td>
   </tr>
   <tr>
     <td align="center"><img src="https://github.com/kingdain39.png" width="60" /></td>
