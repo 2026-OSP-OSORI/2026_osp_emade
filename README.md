@@ -457,43 +457,51 @@ npm run dev        # http://localhost:5173
 <!-- 이름과 담당을 채워주세요. GitHub 아이디는 커밋 기록 기준 -->
 
 <table>
-  <tr align="center">
-    <td width="16%"><img src="https://github.com/leeseeyeon.png" width="90" /><br/><b>이시연</b><br/><a href="https://github.com/leeseeyeon">@leeseeyeon</a></td>
-    <td width="16%"><img src="https://github.com/moonlhi.png" width="90" /><br/><b>문윤영</b><br/><a href="https://github.com/moonlhi">@moonlhi</a></td>
-    <td width="16%"><img src="https://github.com/kingdain39.png" width="90" /><br/><b>정다인</b><br/><a href="https://github.com/kingdain39">@kingdain39</a></td>
-    <td width="16%"><img src="https://github.com/profobbb.png" width="90" /><br/><b>박채윤</b><br/><a href="https://github.com/profobbb">@profobbb</a></td>
-    <td width="16%"><img src="https://github.com/Ahyun26.png" width="90" /><br/><b>김아현</b><br/><a href="https://github.com/Ahyun26">@Ahyun26</a></td>
-    <td width="16%"><img src="https://github.com/kuna051015.png" width="90" /><br/><b>김유나</b><br/><a href="https://github.com/kuna051015">@kuna051015</a></td>
+  <tr>
+    <th>프로필</th>
+    <th>이름</th>
+    <th>역할</th>
+    <th>담당</th>
   </tr>
-  <tr align="center">
-    <td><b>Backend</b><br/><sub>회원 · 리뷰</sub></td>
-    <td><b>Frontend</b></td>
-    <td><b>Backend</b></td>
-    <td><b>Frontend</b></td>
-    <td><b>Backend</b></td>
-    <td><b>Frontend</b></td>
+  <tr>
+    <td align="center"><img src="https://github.com/leeseeyeon.png" width="60" /></td>
+    <td align="center"><b>이시연</b><br/><a href="https://github.com/leeseeyeon">@leeseeyeon</a></td>
+    <td align="center">Backend</td>
+    <td>
+      <b>[인증]</b> 회원가입·로그인 (session), 공통 <code>@login_required</code>, 공통 응답·에러 형식<br/>
+      <b>[유저]</b> 마이페이지 요약, 닉네임·프로필 사진 변경, 판매자 프로필·팔로우, 인기 판매자 랭킹<br/>
+      <b>[리뷰]</b> 리뷰 목록·요약·상세, 작성·수정·삭제, 도움돼요, 판매자 답글
+    </td>
   </tr>
-  <tr valign="top">
-    <td><sub>
-      <b>[ 인증 ]</b><br/>
-      회원가입·로그인 (session)<br/>
-      공통 <code>@login_required</code><br/>
-      공통 응답·에러 형식<br/><br/>
-      <b>[ 유저 ]</b><br/>
-      마이페이지 요약<br/>
-      닉네임·프로필 사진 변경<br/>
-      판매자 프로필, 팔로우<br/>
-      인기 판매자 랭킹<br/><br/>
-      <b>[ 리뷰 ]</b><br/>
-      리뷰 목록·요약·상세<br/>
-      작성·수정·삭제<br/>
-      도움돼요, 판매자 답글
-    </sub></td>
-    <td><sub>담당 내용</sub></td>
-    <td><sub>담당 내용</sub></td>
-    <td><sub>담당 내용</sub></td>
-    <td><sub>담당 내용</sub></td>
-    <td><sub>담당 내용</sub></td>
+  <tr>
+    <td align="center"><img src="https://github.com/moonlhi.png" width="60" /></td>
+    <td align="center"><b>문윤영</b><br/><a href="https://github.com/moonlhi">@moonlhi</a></td>
+    <td align="center">Frontend</td>
+    <td>담당 내용</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://github.com/kingdain39.png" width="60" /></td>
+    <td align="center"><b>정다인</b><br/><a href="https://github.com/kingdain39">@kingdain39</a></td>
+    <td align="center">Backend</td>
+    <td>담당 내용</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://github.com/profobbb.png" width="60" /></td>
+    <td align="center"><b>박채윤</b><br/><a href="https://github.com/profobbb">@profobbb</a></td>
+    <td align="center">Frontend</td>
+    <td>담당 내용</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://github.com/Ahyun26.png" width="60" /></td>
+    <td align="center"><b>김아현</b><br/><a href="https://github.com/Ahyun26">@Ahyun26</a></td>
+    <td align="center">Backend</td>
+    <td>담당 내용</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://github.com/kuna051015.png" width="60" /></td>
+    <td align="center"><b>김유나</b><br/><a href="https://github.com/kuna051015">@kuna051015</a></td>
+    <td align="center">Frontend</td>
+    <td>담당 내용</td>
   </tr>
 </table>
 
