@@ -493,9 +493,14 @@ npm run dev        # http://localhost:5173
   </tr>
   <tr>
     <td align="center"><img src="https://github.com/Ahyun26.png" width="60" /></td>
-    <td align="center"><b>김아현</b><br/><a href="https://github.com/Ahyun26">@Ahyun26</a></td>
+    <td align="center"><b>김아현(팀장)</b><br/><a href="https://github.com/Ahyun26">@Ahyun26</a></td>
     <td align="center">Backend</td>
-    <td>담당 내용</td>
+    <td>
+      <b>[상품]</b> 상품 등록·조회·수정·삭제 API, 재고·판매 상태 관리, 거래 장소 관리, 이미지 업로드<br/>
+      <b>[찜·검색]</b> 찜 등록·취소·목록 조회, 상품 검색·필터·정렬, 최근 검색어 저장·삭제<br/>
+      <b>[랭킹·추천]</b> 찜·판매 점수 기반 인기 상품 랭킹, 최근 검색어 기반 상품 추천<br/>
+      <b>[발표 시연]</b> 시연용 거래 시간 도착 API 구현, 거래 내역 확인서 버튼 연동
+    </td>
   </tr>
   <tr>
     <td align="center"><img src="https://github.com/kuna051015.png" width="60" /></td>
