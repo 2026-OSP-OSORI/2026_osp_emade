@@ -37,6 +37,12 @@ const THUMB_COUNT = 4;
 const REVIEW_PREVIEW = 2;
 const RELATED_COUNT = 2;
 
+// 상세 진입 시 판매 상태 안내 (ON_SALE 은 안내 없음)
+const STATUS_ALERT = {
+  TEMP_SOLD_OUT: "현재 일시품절된 상품입니다.",
+  ENDED: "판매가 중단된 상품입니다.",
+};
+
 export default function ProductDetail() {
   const { id: pid } = useParams();
   const navigate = useNavigate();
@@ -88,6 +94,17 @@ function DetailView({ product, isOwner, requireLogin, navigate }) {
   const seller = product.seller ?? { uid: product.sellerId, nickname: product.sellerNickname, image: product.sellerImage };
   const category = categoryLabel(product.category);
   const onSale = status === "ON_SALE";
+
+  // ---------- 판매 상태 안내 ----------
+  //   들어오자마자 일시 품절·판매 중단 상품이면 alert (확인 후 상세는 그대로, 구매 버튼은 비활성화)
+  //   판매자 본인에게는 띄우지 않음 / 화면이 그려진 뒤 뜨도록 setTimeout
+  //   (StrictMode 에서 effect 가 두 번 돌아도 앞의 타이머는 정리되어 한 번만 뜸)
+  useEffect(() => {
+    const text = STATUS_ALERT[status];
+    if (isOwner || !text) return;
+    const timer = setTimeout(() => window.alert(text), 0);
+    return () => clearTimeout(timer);
+  }, [status, isOwner]);
 
   // ---------- 사진 ----------
   const [photo, setPhoto] = useState(0);
