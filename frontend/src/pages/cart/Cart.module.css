@@ -1,5 +1,5 @@
 /* 장바구니 (원본: cart.css)
-   Layout 본문 폭에 맞춰 왼쪽 여백(205px → 80px)만 줄였어요. */
+   본문 시작선을 breadcrumb·상품 상세 페이지와 맞췄어요. */
 
 .page {
   padding-bottom: 40px;
@@ -19,25 +19,26 @@
   align-items: center;
   gap: 8px;
   padding: 10px;
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: -0.12px;
+  font-size: 14px;
+  line-height: 22px;
   color: #777;
 }
 
-.breadcrumb a,
-.breadcrumb strong {
+.breadcrumb a {
   color: #777;
+}
+
+.breadcrumb strong {
+  color: #222;
 }
 
 /* ---------- 2단 레이아웃 ---------- */
 .cart {
   display: flex;
+  justify-content: space-between;
   gap: 32px;
   min-height: 600px;
-  margin: 10px 0 0 80px;
-  padding-left: 24px;
-  border-left: 2px solid #bdbdbd;
+  margin: 10px 0 0 10px;
 }
 
 .main {

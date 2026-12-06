@@ -37,8 +37,8 @@
 /* ---------- 인기 상품 ---------- */
 .popular {
   flex-shrink: 0;
-  width: 770px;
-  padding-left: 49px;
+  width: 786px; /* 카드 영역 719px + 좌우 여백 32px + 선 2px */
+  padding: 0 32px;
   border-right: 2px solid #d9d9d9;
 }
 
