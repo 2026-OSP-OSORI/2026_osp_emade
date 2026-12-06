@@ -72,20 +72,14 @@ def location_text(product, location_id):
     return (product.get("locations") or {}).get(location_id)
 
 
-def _demo_user_ids():
-    if os.getenv("DEMO_MODE") != "true":
-        return set()
-    return {uid.strip() for uid in os.getenv("DEMO_USER_IDS", "").split(",") if uid.strip()}
-
-
-def _is_demo_order(o, demo_users):
-    return o.get("buyerId") in demo_users and o.get("sellerId") in demo_users
+def _demo_mode_enabled():
+    return os.getenv("DEMO_MODE") == "true"
 
 
 def _has_trade_started(o, now):
     if now >= o["tradeStartAt"]:
         return True
-    return o.get("demoReadyAt") is not None and _is_demo_order(o, _demo_user_ids())
+    return o.get("demoReadyAt") is not None and _demo_mode_enabled()
 
 
 def display_status(o, now):
@@ -342,14 +336,13 @@ def _get_my_order_locked(oid, uid):
 
 
 def advance_demo_order_time(oid, uid):
-    demo_users = _demo_user_ids()
-    if not demo_users:
+    if not _demo_mode_enabled():
         raise trade_error("DEMO_NOT_AVAILABLE")
 
     with order_lock:
         o = _get_my_order_locked(oid, uid)
         now = now_ms()
-        if not _is_demo_order(o, demo_users) or o.get("status") != "CONFIRMED" or _is_overdue(o, now):
+        if o.get("status") != "CONFIRMED" or _is_overdue(o, now):
             raise trade_error("DEMO_ORDER_NOT_ELIGIBLE")
 
         # 예약 시간과 슬롯 인덱스는 그대로 두고 이 주문의 시간 도착만 기록한다.
@@ -629,7 +622,7 @@ def get_order_detail(uid, oid):
         "actions": {
             "canCancel": shown == "UPCOMING",
             "canComplete": shown == "AWAITING_CONFIRM",
-            "canAdvanceDemoTime": shown == "UPCOMING" and _is_demo_order(o, _demo_user_ids()),
+            "canAdvanceDemoTime": shown == "UPCOMING" and _demo_mode_enabled(),
             "canFail": shown == "AWAITING_CONFIRM",
             "canReview": is_buyer and o.get("status") == "COMPLETED" and not o.get("reviewId"),
             "canReorder": can_reorder,
