@@ -83,10 +83,17 @@ export default function ProductList() {
   };
 
   // 입력 값이 주소와 같으면 그대로 둠 (포커스만 했다가 나가도 고른 가격대가 지워지지 않게)
+  //   최소가 최대보다 크게 입력되면 결과가 항상 0개라서, 두 값을 바꿔서 적용 (입력 칸도 주소 값으로 맞춰짐)
   const applyCustomPrice = () => {
-    const nextMin = toNumber(minText);
-    const nextMax = toNumber(maxText);
-    if (nextMin === min && nextMax === max) return;
+    let nextMin = toNumber(minText);
+    let nextMax = toNumber(maxText);
+    if (nextMin != null && nextMax != null && nextMin > nextMax) [nextMin, nextMax] = [nextMax, nextMin];
+    if (nextMin === min && nextMax === max) {
+      // 주소는 그대로인데 입력 칸만 뒤바뀌어 있으면 주소 값으로 되돌림
+      setMinText(searchParams.get("min") ?? "");
+      setMaxText(searchParams.get("max") ?? "");
+      return;
+    }
     updateParams({ price: "", min: nextMin ?? "", max: nextMax ?? "" });
   };
 
