@@ -510,7 +510,12 @@ npm run dev        # http://localhost:5173
     <td align="center"><img src="https://github.com/kuna051015.png" width="60" /></td>
     <td align="center"><b>김유나</b><br/><a href="https://github.com/kuna051015">@kuna051015</a></td>
     <td align="center">Frontend</td>
-    <td>담당 내용</td>
+    <td>
+      <b>[공통 컴포넌트]</b> Header·Footer·Layout 구현, Header 검색창 SearchBar 연결<br/>
+      <b>[상품]</b> 상품 목록(필터·정렬)·상세(수량·구매)·등록·수정 폼(사진·태그·거래 장소) 구현 및 API 연동<br/>
+      <b>[장바구니]</b> 거래 시간·장소 선택 모달, 주문 불가 상품 처리 및 실패 안내<br/>
+      <b>[판매자·랭킹]</b> 판매자별 상품 페이지, 인기 상품·판매자 랭킹(동순위 표시)
+    </td>
   </tr>
 </table>
 
