@@ -1,12 +1,21 @@
 .legacy-mypage .crumb {
-  width: min(1280px, calc(100% - 64px));
-  margin: 26px auto 22px;
-  color: #92979d;
-  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 10px;
+  color: #777;
+  font-size: 14px;
+  line-height: 22px;
+}
+.legacy-mypage .crumb a {
+  color: #777;
+}
+.legacy-mypage .crumb strong {
+  color: #222;
 }
 .legacy-mypage .page {
-  width: min(1280px, calc(100% - 64px));
-  margin: 0 auto 58px;
+  margin: 0 0 58px;
   display: grid;
   grid-template-columns: 190px minmax(0, 1fr);
   gap: 38px;
@@ -2044,8 +2053,7 @@
   outline-offset: 2px;
 }
 .legacy-mypage .page {
-  width: min(1280px, calc(100% - 64px));
-  margin: 0 auto 58px;
+  margin: 0 0 58px;
 }
 .legacy-mypage .grid4 {
   display: grid;

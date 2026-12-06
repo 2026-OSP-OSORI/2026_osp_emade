@@ -68,7 +68,7 @@ export default function ProductReg() {
       <nav className={styles.breadcrumb} aria-label="현재 위치">
         <Link to="/">홈</Link>
         <span>&gt;</span>
-        <Link to="/mypage/myreg">판매자 센터</Link>
+        <Link to="/mypage/myreg">내가 등록한 상품</Link>
         <span>&gt;</span>
         <strong>상품 등록</strong>
       </nav>
