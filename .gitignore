@@ -12,7 +12,13 @@ __pycache__/
 .env
 
 # Firebase
-serviceAccountKey.json
+backend/authentication/
 
 # OS
 .DS_Store
+
+# Editor
+.vscode/
+
+# 개인 작업 폴더
+team-tech-blog/
